@@ -19,55 +19,59 @@ $st = db()->prepare($sql);
 $st->execute($params);
 $posts = $st->fetchAll();
 
-$categories = db()->query('SELECT * FROM categories ORDER BY name')->fetchAll();
-$tags = db()->query('SELECT * FROM tags ORDER BY name')->fetchAll();
+// Solo se ofrecen filtros que tienen al menos un post publicado.
+$categories = db()->query(
+    "SELECT c.name, c.slug, COUNT(*) AS n FROM categories c
+     JOIN posts p ON p.category_id = c.id AND p.status = 'published'
+     GROUP BY c.id, c.name, c.slug ORDER BY c.name"
+)->fetchAll();
+$tags = db()->query(
+    "SELECT t.name, t.slug, COUNT(*) AS n FROM tags t
+     JOIN post_tags pt ON pt.tag_id = t.id
+     JOIN posts p ON p.id = pt.post_id AND p.status = 'published'
+     GROUP BY t.id, t.name, t.slug ORDER BY t.name"
+)->fetchAll();
+$filters = [];
+foreach ($categories as $c) { $filters[] = ['cat', $c['slug'], $c['name'], $cat === $c['slug']]; }
+foreach ($tags as $t) {
+    // Una etiqueta que se llama igual que una categoría no se repite.
+    if (in_array(strtolower($t['name']), array_map(fn($c) => strtolower($c['name']), $categories), true)) continue;
+    $filters[] = ['tag', $t['slug'], $t['name'], $tag === $t['slug']];
+}
 
 $meta_title = 'Writing — ' . setting('site_title');
 $meta_desc  = 'Build logs, research notes and field notes.';
 $canonical  = 'blog.php';
 // Las vistas filtradas por categoría/etiqueta repiten posts: que Google indexe solo el listado principal.
 $noindex    = ($cat !== '' || $tag !== '');
+$NAV        = 'writing';
 require __DIR__ . '/partials/header.php';
 ?>
-<main id="top">
-<section class="section" style="border-top:none;">
-<div class="wrap section-inner">
-<div class="eyebrow mono">// from the notebook</div>
-<h2 class="display">Writing &amp; build logs.</h2>
-<p class="lead" style="margin:8px 0 18px; font-size:16px;">Where I am, what I'm building, and what I'm reading right now.</p>
-
-<div style="margin:18px 0 8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-<a class="pill" href="<?= e(url('blog.php')) ?>"<?= ($cat === '' && $tag === '') ? ' style="border-color:var(--accent)"' : '' ?>>All</a>
-<?php foreach ($categories as $c): ?>
-<a class="pill" href="<?= e(url('blog.php?cat=' . urlencode($c['slug']))) ?>"<?= $cat === $c['slug'] ? ' style="border-color:var(--accent)"' : '' ?>><?= e($c['name']) ?></a>
+<main id="top" class="wrap page">
+<h1>Writing</h1>
+<p class="lead">What I'm building, step by step, with the code included.</p>
+<?php if ($filters): ?>
+<nav class="filters" aria-label="Filter posts">
+<a href="<?= e(url('blog.php')) ?>"<?= ($cat === '' && $tag === '') ? ' aria-current="true"' : '' ?>>All</a>
+<?php foreach ($filters as [$k, $slug, $name, $on]): ?>
+<a href="<?= e(url('blog.php?' . $k . '=' . urlencode($slug))) ?>"<?= $on ? ' aria-current="true"' : '' ?>><?= e($name) ?></a>
 <?php endforeach; ?>
-</div>
-<?php if ($tags): ?>
-<div style="margin-bottom:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-<span class="mono" style="font-size:12px; color:var(--muted);">tags:</span>
-<?php foreach ($tags as $t): ?>
-<a class="pill" href="<?= e(url('blog.php?tag=' . urlencode($t['slug']))) ?>"<?= $tag === $t['slug'] ? ' style="border-color:var(--accent)"' : '' ?>>#<?= e($t['name']) ?></a>
-<?php endforeach; ?>
-</div>
+</nav>
 <?php endif; ?>
-
-<div class="grid-3" style="margin-top:28px;">
 <?php if (!$posts): ?>
-<p class="lead">Nothing here yet.</p>
+<p class="empty">No posts here yet. <a class="link" href="<?= e(url('blog.php')) ?>">See all writing</a></p>
 <?php endif; ?>
-<?php foreach ($posts as $po): ?>
-<div class="card post">
-<div class="post-top">
-<span class="post-cat mono"><?= e(strtoupper($po['cat_name'] ?? 'NOTE')) ?></span>
-<span class="post-date mono"><?= e(date('M j, Y', strtotime($po['created_at']))) ?></span>
+<ol class="posts">
+<?php foreach ($posts as $po): $cv = img_src((string) $po['cover_image']); ?>
+<li>
+<time datetime="<?= e(date('Y-m-d', strtotime($po['created_at']))) ?>"><?= e(date('M d Y', strtotime($po['created_at']))) ?></time>
+<div>
+<h2><a href="<?= e(url('post.php?slug=' . urlencode($po['slug']))) ?>"><?= e($po['title']) ?></a></h2>
+<p><?= e($po['excerpt']) ?></p>
 </div>
-<div class="post-title display"><?= e($po['title']) ?></div>
-<div class="card-desc" style="margin-bottom:18px;"><?= e($po['excerpt']) ?></div>
-<a href="<?= e(url('post.php?slug=' . urlencode($po['slug']))) ?>" class="read">Read <span class="arrow">→</span></a>
-</div>
+<?php if ($cv): ?><div class="thumb"><img src="<?= e($cv) ?>" alt="" loading="lazy" width="1200" height="630"></div><?php endif; ?>
+</li>
 <?php endforeach; ?>
-</div>
-</div>
-</section>
+</ol>
 </main>
 <?php require __DIR__ . '/partials/footer.php'; ?>

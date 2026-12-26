@@ -16,7 +16,7 @@ if (!$post) {
     $meta_desc = '';
     $noindex = true;
     require __DIR__ . '/partials/header.php';
-    echo '<main class="wrap"><div class="article"><h1>404</h1><p class="lead">That post does not exist. <a href="' . e(url('blog.php')) . '">Back to writing →</a></p></div></main>';
+    echo '<main id="top" class="wrap page"><h1>This post does not exist</h1><p class="lead">The link may be old or mistyped. <a class="link" href="' . e(url('blog.php')) . '">See all writing</a></p></main>';
     require __DIR__ . '/partials/footer.php';
     exit;
 }
@@ -59,104 +59,51 @@ $json_ld = [
 if ($cover) { $json_ld['image'] = abs_url($cover); }
 if ($post['cat_name']) { $json_ld['articleSection'] = $post['cat_name']; }
 if ($ptags) { $json_ld['keywords'] = implode(', ', array_column($ptags, 'name')); }
+$NAV = 'writing';
+
+// Post anterior y siguiente, para seguir leyendo la serie.
+$nb = function (string $op, string $dir) use ($post) {
+    $st = db()->prepare("SELECT title, slug FROM posts WHERE status = 'published'
+        AND (created_at $op ? OR (created_at = ? AND id $op ?)) ORDER BY created_at $dir, id $dir LIMIT 1");
+    $st->execute([$post['created_at'], $post['created_at'], (int) $post['id']]);
+    return $st->fetch();
+};
+$older = $nb('<', 'DESC');
+$newer = $nb('>', 'ASC');
 require __DIR__ . '/partials/header.php';
 ?>
-<main class="wrap">
+<main id="top" class="wrap">
 <article class="article">
-<a class="back" href="<?= e(url('blog.php')) ?>">← Writing</a>
-<h1 class="display" style="margin-top:14px;"><?= e($post['title']) ?></h1>
-<div class="meta mono">
-<?php if ($post['cat_name']): ?><span style="color:var(--accent)"><?= e($post['cat_name']) ?></span> · <?php endif; ?>
-<?= e(date('F j, Y', strtotime($post['created_at']))) ?>
-</div>
-<?php if ($cover): ?><img class="cover" src="<?= e($cover) ?>" alt="<?= e($post['title']) ?>"><?php endif; ?>
+<header>
+<h1><?= e($post['title']) ?></h1>
+<p class="meta"><time datetime="<?= e(date('Y-m-d', strtotime($post['created_at']))) ?>"><?= e(date('F j, Y', strtotime($post['created_at']))) ?></time><?php if ($post['cat_name']): ?> in <a class="link" href="<?= e(url('blog.php?cat=' . urlencode($post['cat_slug']))) ?>"><?= e($post['cat_name']) ?></a><?php endif; ?></p>
+</header>
+<?php if ($cover): ?><img class="cover" src="<?= e($cover) ?>" alt="" width="1200" height="630"><?php endif; ?>
 <div class="body">
-<?= render_body($post['body']) /* HTML del autor + bloques ``` de código */ ?>
+<?= format_body($post['body']) /* texto simple o HTML del autor + bloques ``` de código */ ?>
 </div>
 <?php $demo = $post['demo_url'] ?? ''; if ($demo !== ''): $demoAbs = abs_url($demo); ?>
-<aside class="demo-card">
-  <div class="demo-text">
-    <span class="demo-kicker mono">Live demo</span>
-    <p class="demo-title">Try it on your phone</p>
-    <?php if (($post['demo_note'] ?? '') !== ''): ?><p class="demo-note"><?= e($post['demo_note']) ?></p><?php endif; ?>
-    <a class="btn btn-primary demo-btn" href="<?= e($demoAbs) ?>" target="_blank" rel="noopener">▶ Open the demo</a>
-  </div>
-  <div class="demo-qr" data-url="<?= e($demoAbs) ?>" aria-label="QR code to open the demo on your phone">
-    <div class="demo-qr-img"></div>
-    <span class="mono">Scan with your phone</span>
-  </div>
+<aside class="demo">
+<div>
+<h2>Try it on your phone</h2>
+<?php if (($post['demo_note'] ?? '') !== ''): ?><p><?= e($post['demo_note']) ?></p><?php endif; ?>
+<a class="key key-read" href="<?= e($demoAbs) ?>" target="_blank" rel="noopener">Open the demo</a>
+</div>
+<div class="demo-qr" data-url="<?= e($demoAbs) ?>" role="img" aria-label="QR code that opens the demo on your phone"></div>
 </aside>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script>
-(function () {
-  var box = document.querySelector('.demo-qr');
-  if (!box || !window.qrcode) { if (box) box.remove(); return; } // sin QR queda el botón
-  var qr = qrcode(0, 'M'); qr.addData(box.getAttribute('data-url')); qr.make();
-  box.querySelector('.demo-qr-img').innerHTML = qr.createSvgTag({ cellSize: 2, margin: 0, scalable: true, alt: 'QR code' });
-})();
-</script>
+<script src="<?= e(asset('vendor/qrcode.js')) ?>" defer></script>
 <?php endif; ?>
 <?php if ($ptags): ?>
-<div style="margin-top:34px;">
-<?php foreach ($ptags as $t): ?>
-<a class="pill" href="<?= e(url('blog.php?tag=' . urlencode($t['slug']))) ?>">#<?= e($t['name']) ?></a>
-<?php endforeach; ?>
-</div>
+<p class="tags">Tagged <?php foreach ($ptags as $t): ?><a class="link" href="<?= e(url('blog.php?tag=' . urlencode($t['slug']))) ?>"><?= e($t['name']) ?></a> <?php endforeach; ?></p>
+<?php endif; ?>
+<?php if ($older || $newer): ?>
+<nav class="more" aria-label="More posts">
+<?php if ($older): ?><a href="<?= e(url('post.php?slug=' . urlencode($older['slug']))) ?>"><span>Previous</span><?= e($older['title']) ?></a><?php endif; ?>
+<?php if ($newer): ?><a href="<?= e(url('post.php?slug=' . urlencode($newer['slug']))) ?>"><span>Next</span><?= e($newer['title']) ?></a><?php endif; ?>
+</nav>
 <?php endif; ?>
 </article>
 </main>
-<!-- Bloques de código: colores (highlight.js) + botón de copiar -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<script>
-(function () {
-  var ICON_COPY = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
-  var ICON_OK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
-
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-    return new Promise(function (ok, fail) {
-      var ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(e); }
-      document.body.removeChild(ta);
-    });
-  }
-
-  document.querySelectorAll('.article .body pre').forEach(function (pre) {
-    var code = pre.querySelector('code') || pre;
-    if (window.hljs && code !== pre) { try { hljs.highlightElement(code); } catch (e) {} }
-
-    var box = document.createElement('div');
-    box.className = 'code-box';
-    var bar = document.createElement('div');
-    bar.className = 'code-bar';
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'code-copy';
-    btn.title = 'Copiar código';
-    btn.setAttribute('aria-label', 'Copiar código');
-    btn.innerHTML = ICON_COPY;
-    var lang = document.createElement('span');
-    lang.className = 'code-lang mono';
-    lang.textContent = pre.getAttribute('data-lang') || 'code';
-    bar.appendChild(btn);
-    bar.appendChild(lang);
-
-    pre.parentNode.insertBefore(box, pre);
-    box.appendChild(bar);
-    box.appendChild(pre);
-
-    var timer;
-    btn.addEventListener('click', function () {
-      copyText(code.innerText).then(function () {
-        btn.innerHTML = ICON_OK; btn.classList.add('ok');
-        clearTimeout(timer);
-        timer = setTimeout(function () { btn.innerHTML = ICON_COPY; btn.classList.remove('ok'); }, 1600);
-      });
-    });
-  });
-})();
-</script>
+<script src="<?= e(asset('vendor/highlight.min.js')) ?>" defer></script>
+<script src="<?= e(asset('post.js')) ?>" defer></script>
 <?php require __DIR__ . '/partials/footer.php'; ?>

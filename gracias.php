@@ -41,29 +41,17 @@ function page(int $status, string $title, string $message, string $buttonHtml = 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{$t}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700&display=swap">
 <style>
-  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-       background:#070A12;color:#EEF1F7;padding:1rem;box-sizing:border-box;-webkit-font-smoothing:antialiased}
-  body::before{content:'';position:fixed;inset:-6%;z-index:-1;pointer-events:none;filter:blur(36px);
-       background:radial-gradient(40% 44% at 20% 24%,rgba(124,131,255,.38),transparent 72%),
-                  radial-gradient(36% 40% at 82% 32%,rgba(56,214,245,.22),transparent 72%),
-                  radial-gradient(42% 40% at 60% 88%,rgba(95,227,161,.22),transparent 72%)}
-  .card{max-width:32rem;width:100%;box-sizing:border-box;text-align:center;padding:2.4rem 2rem;border-radius:22px;
-        background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);
-        box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 30px 80px -20px rgba(0,0,0,.7);
-        backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
-  h1{margin-top:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.65rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
-  p{line-height:1.65;color:#9AA4B8}
-  a.btn{display:block;margin:1rem auto 0;max-width:22rem;padding:.85rem 1.4rem;border-radius:12px;font-weight:600;text-decoration:none;color:#04140C;
-        background:linear-gradient(135deg,#5FE3A1,#4BDCCB);box-shadow:0 8px 26px -8px rgba(95,227,161,.7),0 1px 0 rgba(255,255,255,.35) inset;transition:transform .15s}
-  a.btn:hover{transform:translateY(-2px)}
-  a.home{display:block;margin-top:1.6rem;color:#9AA4B8;font-size:.9rem;text-decoration:none}
-  a.home:hover{color:#EEF1F7}
-  a:focus-visible{outline:2px solid #5FE3A1;outline-offset:3px}
-  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:rgba(16,21,34,.94)}}
+  @font-face{font-family:'Host Grotesk';src:url('/assets/fonts/host-grotesk.woff2') format('woff2');font-weight:300 800;font-display:swap}
+  *{box-sizing:border-box}
+  body{font:400 18px/1.6 'Host Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#E3E5E7;color:#14171A;-webkit-font-smoothing:antialiased}
+  .card{width:100%;max-width:34rem;padding:clamp(28px,6vw,48px);border-radius:36px;background:#E8EAEC;box-shadow:-8px -8px 20px rgba(255,255,255,.95),12px 14px 30px rgba(28,40,56,.17),inset 1px 1px 0 #fff}
+  h1{margin:0 0 16px;font-size:clamp(30px,6vw,42px);font-weight:500;letter-spacing:-.035em;line-height:1.08}
+  p{margin:0 0 8px;color:#4E555C}
+  a.btn{display:block;margin-top:18px;padding:16px 22px;border-radius:16px;background:#14171A;color:#fff;font-weight:500;text-align:center;text-decoration:none}
+  a.btn:hover{background:#30363C}
+  a.home{display:inline-block;margin-top:28px;color:#14171A;text-decoration:underline;text-decoration-color:#FFB31A;text-decoration-thickness:3px;text-underline-offset:5px}
+  a:focus-visible{outline:3px solid #14171A;outline-offset:4px}
 </style>
 </head>
 <body>
@@ -71,7 +59,7 @@ function page(int $status, string $title, string $message, string $buttonHtml = 
   <h1>{$t}</h1>
   <p>{$m}</p>
   {$buttonHtml}
-  <a class="home" href="/">← Back to javiermx.com</a>
+  <a class="home" href="/">Back to javiermx.com</a>
 </div>
 </body>
 </html>

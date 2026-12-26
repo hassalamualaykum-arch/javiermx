@@ -2,23 +2,35 @@
 /**
  * Espera: $meta_title, $meta_desc.
  * Opcionales: $ON_HOME (bool), $og_image (url), $canonical (ruta, ej. "blog.php"),
- *             $og_type ("website" | "article"), $json_ld (array → JSON-LD para Google), $noindex (bool).
+ *             $og_type ("website" | "article"), $json_ld (array → JSON-LD para Google), $noindex (bool),
+ *             $NAV ("writing" | "store") para marcar la página actual en el menú.
  */
 require_once __DIR__ . '/seo.php';
 require_once __DIR__ . '/visits.php';
+require_once __DIR__ . '/format.php';
 track_visit(isset($track_post_id) ? (int) $track_post_id : null);
 $meta_title = $meta_title ?? setting('site_title', 'javiermx');
 $meta_desc  = $meta_desc  ?? setting('site_description', '');
 $ON_HOME    = $ON_HOME ?? false;
+$NAV        = $NAV ?? '';
 $og_image   = isset($og_image) && $og_image !== '' ? abs_url($og_image) : '';
 $canonical  = isset($canonical) ? abs_url($canonical) : '';
 $og_type    = $og_type ?? 'website';
 $json_ld    = $json_ld ?? null;
 $noindex    = $noindex ?? false;
-$accent     = setting('accent_color', '#5FE3A1');
+$signal     = setting('signal_color', '#FFB31A');
+if (!preg_match('/^#[0-9a-f]{3,8}$/i', $signal)) { $signal = '#FFB31A'; }
 $anchor = function (string $id) use ($ON_HOME) {
     return $ON_HOME ? '#' . $id : url('') . '#' . $id;
 };
+$menu = [
+    [url('blog.php'), 'Writing', $NAV === 'writing'],
+    [$anchor('focus'), 'About', false],
+    [$anchor('projects'), 'Work', false],
+    [$anchor('currently'), 'Places', false],
+    [url('store.php'), 'Store', $NAV === 'store'],
+    [$anchor('contact'), 'Contact', false],
+];
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -46,31 +58,40 @@ $anchor = function (string $id) use ($ON_HOME) {
 <link rel="icon" href="<?= e(url('favicon.svg')) ?>" type="image/svg+xml">
 <link rel="apple-touch-icon" href="<?= e(url('apple-touch-icon.png')) ?>">
 <link rel="manifest" href="<?= e(url('site.webmanifest')) ?>">
-<meta name="theme-color" content="#070A12">
+<meta name="theme-color" content="#E3E5E7">
 <?php if ($json_ld): ?><script type="application/ld+json"><?= json_encode($json_ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <?php endif; ?>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="<?= e(url('assets/fonts/host-grotesk.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className = 'js';</script>
 <style>
+<?php foreach ([['host-grotesk.woff2', 'Host Grotesk', '300 800', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'],
+                ['host-grotesk-ext.woff2', 'Host Grotesk', '300 800', 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0'],
+                ['doto.woff2', 'Doto', '100 900', 'U+0020-007E'],
+                ['jetbrains-mono.woff2', 'JetBrains Mono', '100 800', 'U+0000-00FF,U+2000-206F']] as [$f, $fam, $w, $r]): ?>
+@font-face{font-family:'<?= $fam ?>';src:url('<?= e(url('assets/fonts/' . $f)) ?>') format('woff2');font-weight:<?= $w ?>;font-display:swap;unicode-range:<?= $r ?>}
+<?php endforeach; ?>
 <?php $__css = __DIR__ . '/../assets/site.css'; if (is_file($__css)) { readfile($__css); } ?>
-:root{--accent:<?= e($accent) ?>;}
+:root{--signal:<?= e($signal) ?>;}
+body::after{background-image:url('<?= e(asset('grain.png')) ?>')}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"></noscript>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 <header class="nav">
-<div class="wrap nav-inner">
-<a href="<?= e(url('')) ?>" class="brand mono">javier<span style="color:var(--accent)">mx</span><span style="color:var(--accent)">_</span></a>
-<nav class="nav-links">
-<a href="<?= e($anchor('focus')) ?>" class="navlink">Focus</a>
-<a href="<?= e($anchor('projects')) ?>" class="navlink">Projects</a>
-<a href="<?= e($anchor('currently')) ?>" class="navlink">Currently</a>
-<a href="<?= e(url('blog.php')) ?>" class="navlink">Writing</a>
-<a href="<?= e(url('store.php')) ?>" class="navlink">Store</a>
-<a href="<?= e($anchor('contact')) ?>" class="navlink">Contact</a>
-<span class="status"><span class="dot"></span>Available</span>
+<div class="wrap nav-in">
+<a href="<?= e(url('')) ?>" class="brand">javiermx</a>
+<nav class="menu" aria-label="Main">
+<?php foreach ($menu as [$href, $label, $on]): ?>
+<a href="<?= e($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+<?php endforeach; ?>
 </nav>
-<a href="<?= e($anchor('contact')) ?>" class="nav-contact">Contact</a>
+<details class="menu-sm">
+<summary>Menu</summary>
+<nav aria-label="Main, small screens">
+<?php foreach ($menu as [$href, $label, $on]): ?>
+<a href="<?= e($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+<?php endforeach; ?>
+</nav>
+</details>
 </div>
 </header>
