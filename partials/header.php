@@ -80,6 +80,7 @@ $menu = [
 <?php $__css = __DIR__ . '/../assets/site.css'; if (is_file($__css)) { readfile($__css); } ?>
 :root{--signal:<?= e($signal) ?>;}
 body::after{background-image:url('<?= e(asset('grain.png')) ?>')}
+.scene::after,.slab::after{background-image:url('<?= e(asset('film.png')) ?>')}
 </style>
 </head>
 <body>

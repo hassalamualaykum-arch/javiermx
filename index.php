@@ -123,8 +123,8 @@ require __DIR__ . '/partials/header.php';
 <?php endforeach; ?>
 </div>
 <?php
-// Foto de cada tema => dónde queda la nariz (0 a 1 del ancho): hasta ahí llega el vidrio.
-$faces = [1 => ['javier-2.webp', .765], 2 => ['javier-1.webp', .74], 3 => ['javier-3.webp', .80], 4 => ['javier-1.webp', .74]];
+// Foto de cada tema. Las tres están preparadas con la nariz a la misma altura, donde corta el vidrio.
+$faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 => 'javier-1.webp'];
 ?>
 <div class="viewer">
 <div class="scene">
@@ -137,7 +137,7 @@ $faces = [1 => ['javier-2.webp', .765], 2 => ['javier-1.webp', .74], 3 => ['javi
 <div class="topics">
 <h3><?= e(setting('focus_heading')) ?></h3>
 <?php for ($i = 1; $i <= 4; $i++): if (trim(setting("focus_{$i}_title")) === '') continue; ?>
-<div class="topic" data-shape="<?= $i ?>" data-face="<?= e($faces[$i][0]) ?>" data-cut="<?= $faces[$i][1] ?>">
+<div class="topic" data-shape="<?= $i ?>" data-face="<?= e($faces[$i]) ?>">
 <h4><button type="button"><?= e(setting("focus_{$i}_title")) ?></button></h4>
 <div class="topic-text"><p><?= e(setting("focus_{$i}_desc")) ?></p></div>
 </div>

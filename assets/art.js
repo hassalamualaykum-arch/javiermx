@@ -205,21 +205,17 @@
     var r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.5);
     cv.width = r.width * dpr; cv.height = r.height * dpr; size = Math.min(cv.width, cv.height);
   }
-  /* El vidrio llega hasta la nariz. Al cambiar de tema barre toda la foto, la cambia mientras la tapa y regresa. */
-  var viewer = document.querySelector('.viewer'), faces = [].slice.call(viewer.querySelectorAll('.scene img')), turn = 0;
-  function cut(el) {
+  /* El vidrio se queda fijo a la altura de la nariz. Al cambiar de tema la foto pierde foco y se disuelve en la siguiente (CSS). */
+  var viewer = document.querySelector('.viewer'), faces = [].slice.call(viewer.querySelectorAll('.scene img')), NOSE = .78;
+  function settle() {
     var box = viewer.querySelector('.scene').getBoundingClientRect(), wide = Math.max(box.width, box.height * 1.6); // object-fit: cover, pegada a la derecha
-    return box.width - (1 - el.dataset.cut) * wide;
+    viewer.style.setProperty('--cut', box.width - (1 - NOSE) * wide + 'px');
   }
-  function settle() { viewer.style.setProperty('--cut', cut(topics[now]) + 'px'); }
-  function swap(el) { faces.forEach(function (im) { im.classList.toggle('on', im.dataset.face === el.dataset.face); }); }
   function pick(n) {
     if (n === now && topics[n].classList.contains('on')) return;
-    now = n; var el = topics[n], mine = ++turn;
+    now = n;
     topics.forEach(function (x, i) { x.classList.toggle('on', i === n); x.querySelector('button').setAttribute('aria-pressed', i === n); });
-    if (still) { swap(el); settle(); return; }
-    viewer.style.setProperty('--cut', viewer.clientWidth + 'px');
-    setTimeout(function () { if (mine === turn) { swap(el); settle(); } }, 430);
+    faces.forEach(function (im) { im.classList.toggle('on', im.dataset.face === topics[n].dataset.face); });
   }
   function step(jump) {
     t += .016;
@@ -243,7 +239,7 @@
     }
     ctx.globalAlpha = 1;
   }
-  resize(); topics[0].classList.add('on'); topics.forEach(function (x, i) { x.querySelector('button').setAttribute('aria-pressed', i === 0); }); swap(topics[0]); settle();
+  resize(); now = -1; pick(0); settle();
   if (still) {
     var redraw = function () { resize(); settle(); step(true); }; redraw(); addEventListener('resize', redraw);
     topics.forEach(function (el, n) { el.querySelector('button').addEventListener('click', function () { pick(n); step(true); }); });
@@ -264,13 +260,8 @@
     el.addEventListener('click', go);
     el.querySelector('button').addEventListener('focus', go);
     // Con mouse basta pasar por encima; la pausa corta evita que cambie al ir de paso
-    el.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') wait = setTimeout(go, 140); });
+    el.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') wait = setTimeout(go, 170); });
     el.addEventListener('pointerleave', function () { clearTimeout(wait); });
-  });
-  // La foto se mueve apenas al revés que el mouse: da profundidad
-  viewer.addEventListener('pointermove', function (ev) {
-    if (!window.gsap || ev.pointerType !== 'mouse') return; var r = viewer.getBoundingClientRect();
-    gsap.to(faces, { x: -((ev.clientX - r.left) / r.width - .5) * 18, y: -((ev.clientY - r.top) / r.height - .5) * 14, duration: 1, ease: 'power3.out', overwrite: true });
   });
   viewer.addEventListener('pointermove', function (ev) {
     var r = cv.getBoundingClientRect(), m = Math.min(r.width, r.height);
