@@ -2,6 +2,7 @@
 require __DIR__ . '/../config.php';
 require_login();
 require __DIR__ . '/_layout.php';
+require_once __DIR__ . '/../partials/blog.php';
 
 $action = $_GET['action'] ?? 'list';
 
@@ -97,6 +98,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect(url('admin/posts.php?action=form&id=' . $id));
         }
         flash('Post guardado.');
+    } elseif ($do === 'blog_samples') {
+        // Crea las notas de ejemplo del Blog. Si una ya existe (mismo slug), no la repite.
+        if (!ensure_blog_section()) { flash('La base de datos no permitió crear la sección Blog.', 'err'); redirect(url('admin/posts.php')); }
+        $n = 0; $t = time();
+        foreach (require __DIR__ . '/../partials/blog-samples.php' as $catName => $notes) {
+            $st = db()->prepare('SELECT id FROM categories WHERE slug=?'); $st->execute([slugify($catName)]);
+            $cid = (int) $st->fetchColumn();
+            if (!$cid) {
+                db()->prepare("INSERT INTO categories (name, slug, section) VALUES (?, ?, 'blog')")->execute([$catName, slugify($catName)]);
+                $cid = (int) db()->lastInsertId();
+            }
+            foreach ($notes as [$nt, $img, $ex, $tx]) {
+                $sl = slugify($nt);
+                $st = db()->prepare('SELECT COUNT(*) FROM posts WHERE slug=?'); $st->execute([$sl]);
+                if ((int) $st->fetchColumn() > 0) continue;
+                db()->prepare("INSERT INTO posts (title, slug, excerpt, body, cover_image, category_id, status, seo_title, seo_description, created_at) VALUES (?,?,?,?,?,?,'published','','',?)")
+                    ->execute([$nt, $sl, $ex, $tx, 'assets/blog/' . $img . '.webp', $cid, date('Y-m-d H:i:s', $t - 60 * $n)]);
+                $n++;
+            }
+        }
+        flash($n ? "Listo: $n notas publicadas en el Blog. Edítalas o bórralas cuando quieras." : 'Las notas de ejemplo ya estaban creadas.');
     } elseif ($do === 'delete') {
         db()->prepare('DELETE FROM posts WHERE id=?')->execute([(int) $_POST['id']]);
         flash('Post eliminado.');
@@ -248,7 +270,10 @@ $rows = db()->query(
 admin_head('Posts');
 ?>
 <h1 class="page">Posts</h1>
-<div class="actions"><a class="btn" href="<?= e(url('admin/posts.php?action=form')) ?>">+ Nuevo post</a></div>
+<div class="actions"><a class="btn" href="<?= e(url('admin/posts.php?action=form')) ?>">+ Nuevo post</a>
+<?php if (!blog_category_ids()): ?>
+<form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="do" value="blog_samples"><button class="btn ghost">Crear el Blog con 9 notas de ejemplo</button></form>
+<?php endif; ?></div>
 <div class="card">
 <table>
 <tr><th>Título</th><th>Categoría</th><th>Estado</th><th>Fecha</th><th></th></tr>

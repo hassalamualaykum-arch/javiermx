@@ -95,6 +95,38 @@
     if (!still && last > 0) { pos.v = Math.min(last, 3); draw(); go(0, 1.5); }
   }
 
+  /* ── Consola del blog: el deslizador se detiene en cada tema y cambia las tarjetas ── */
+  var con = document.querySelector('.console');
+  if (con && window.gsap && window.Draggable) {
+    var cap = con.querySelector('.fader-cap'), rail = con.querySelector('.fader'), names = [].slice.call(con.querySelectorAll('.stops a')),
+        decks = [].slice.call(con.querySelectorAll('.cards')), topic = con.querySelector('[data-topic]'), amount = con.querySelector('[data-n]'),
+        at = 0, end = names.length - 1, change;
+    var gapY = function () { return rail.clientHeight / (end + 1); };
+    var slide = function (i, keep) {
+      i = Math.max(0, Math.min(end, i));
+      if (!keep) gsap.to(cap, { y: i * gapY(), duration: still ? 0 : .38, ease: 'power3.out', overwrite: true });
+      if (i === at) return;
+      at = i;
+      names.forEach(function (n, k) { n.classList.toggle('on', k === i); });
+      cap.setAttribute('aria-valuenow', i + 1); cap.setAttribute('aria-valuetext', names[i].textContent);
+      topic.textContent = decks[i].dataset.name; amount.textContent = decks[i].dataset.n;
+      var view = con.querySelector('.console-view'); view.classList.add('away');
+      clearTimeout(change);
+      change = setTimeout(function () {
+        decks.forEach(function (d, k) { d.hidden = k !== i; });
+        void view.offsetWidth; view.classList.remove('away');
+      }, still ? 0 : 200);
+    };
+    var drag = Draggable.create(cap, { type: 'y', bounds: { minY: 0, maxY: end * gapY() }, cursor: 'grab', activeCursor: 'grabbing',
+      onDrag: function () { slide(Math.round(this.y / gapY()), true); }, onRelease: function () { slide(Math.round(this.y / gapY())); } })[0];
+    cap.addEventListener('keydown', function (ev) {
+      var to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: end }[ev.key];
+      if (to === undefined) return; ev.preventDefault(); slide(to);
+    });
+    names.forEach(function (n, k) { n.addEventListener('click', function (ev) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); slide(k); }); });
+    addEventListener('resize', function () { gsap.set(cap, { y: at * gapY() }); drag.applyBounds({ minY: 0, maxY: end * gapY() }); });
+  }
+
   /* ── Lugares: cada cinta cambia la foto pegada, que toma foco sobre la anterior ── */
   var atlas = document.querySelector('.atlas');
   if (atlas) {

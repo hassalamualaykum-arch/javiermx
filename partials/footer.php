@@ -7,6 +7,7 @@ $foot_social = array_filter(['GitHub' => real_link(setting('github_url')), 'Link
 <div class="foot-end">
 <nav aria-label="Footer">
 <a href="<?= e(url('blog.php')) ?>">Writing</a>
+<a href="<?= e(url('notes.php')) ?>">Blog</a>
 <a href="<?= e(url('store.php')) ?>">Store</a>
 <a href="<?= e(url('')) ?>#contact">Contact</a>
 <?php foreach ($foot_social as $n => $u): ?><a href="<?= e($u) ?>" rel="me noopener"><?= e($n) ?></a>

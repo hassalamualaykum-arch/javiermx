@@ -2,6 +2,8 @@
 require __DIR__ . '/../config.php';
 require_login();
 require __DIR__ . '/_layout.php';
+require_once __DIR__ . '/../partials/blog.php';
+$sectionOk = ensure_blog_section();
 
 $action = $_GET['action'] ?? 'list';
 
@@ -18,7 +20,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Categoría actualizada.');
         } else {
             db()->prepare('INSERT INTO categories (name, slug) VALUES (?, ?)')->execute([$name, $slug]);
+            $id = (int) db()->lastInsertId();
             flash('Categoría creada.');
+        }
+        if ($sectionOk) {
+            db()->prepare('UPDATE categories SET section=? WHERE id=?')->execute([($_POST['section'] ?? '') === 'blog' ? 'blog' : 'writing', $id]);
         }
     } elseif ($do === 'delete') {
         db()->prepare('DELETE FROM categories WHERE id=?')->execute([(int) $_POST['id']]);
@@ -29,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if ($action === 'form') {
     $id = (int) ($_GET['id'] ?? 0);
-    $item = ['id' => 0, 'name' => '', 'slug' => ''];
+    $item = ['id' => 0, 'name' => '', 'slug' => '', 'section' => 'writing'];
     if ($id) {
         $st = db()->prepare('SELECT * FROM categories WHERE id=?');
         $st->execute([$id]);
@@ -44,6 +50,13 @@ if ($action === 'form') {
     <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
     <label class="f" for="name">Nombre</label>
     <input class="in" id="name" name="name" value="<?= e($item['name']) ?>" required>
+    <?php if ($sectionOk): ?>
+    <label class="f" for="section">Dónde salen sus posts</label>
+    <select class="in" id="section" name="section">
+      <option value="writing" <?= $item['section'] !== 'blog' ? 'selected' : '' ?>>Writing: guías y proyectos (la perilla)</option>
+      <option value="blog" <?= $item['section'] === 'blog' ? 'selected' : '' ?>>Blog: notas de interés público (el deslizador)</option>
+    </select>
+    <?php endif; ?>
     <label class="f" for="slug">Slug (opcional)</label>
     <input class="in" id="slug" name="slug" value="<?= e($item['slug']) ?>" placeholder="se genera solo">
     <div class="actions"><button class="btn">Guardar</button><a class="btn ghost" href="<?= e(url('admin/categories.php')) ?>">Cancelar</a></div>
@@ -60,10 +73,11 @@ admin_head('Categorías');
 <div class="actions"><a class="btn" href="<?= e(url('admin/categories.php?action=form')) ?>">+ Nueva categoría</a></div>
 <div class="card">
 <table>
-<tr><th>Nombre</th><th>Slug</th><th></th></tr>
+<tr><th>Nombre</th><th>Sección</th><th>Slug</th><th></th></tr>
 <?php foreach ($rows as $r): ?>
 <tr>
 <td><?= e($r['name']) ?></td>
+<td><?= ($r['section'] ?? '') === 'blog' ? '<span class="tag">Blog</span>' : '<span class="muted">Writing</span>' ?></td>
 <td class="mono muted"><?= e($r['slug']) ?></td>
 <td style="text-align:right;">
 <a href="<?= e(url('admin/categories.php?action=form&id=' . $r['id'])) ?>">Editar</a>
@@ -74,7 +88,7 @@ admin_head('Categorías');
 </td>
 </tr>
 <?php endforeach; ?>
-<?php if (!$rows): ?><tr><td colspan="3" class="muted">Sin categorías todavía.</td></tr><?php endif; ?>
+<?php if (!$rows): ?><tr><td colspan="4" class="muted">Sin categorías todavía.</td></tr><?php endif; ?>
 </table>
 </div>
 <?php admin_foot(); ?>

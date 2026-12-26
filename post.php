@@ -59,12 +59,15 @@ $json_ld = [
 if ($cover) { $json_ld['image'] = abs_url($cover); }
 if ($post['cat_name']) { $json_ld['articleSection'] = $post['cat_name']; }
 if ($ptags) { $json_ld['keywords'] = implode(', ', array_column($ptags, 'name')); }
-$NAV = 'writing';
+require_once __DIR__ . '/partials/blog.php';
+$NAV  = in_array((int) $post['category_id'], blog_category_ids(), true) ? 'blog' : 'writing';
+$here = $NAV === 'blog' ? 'notes.php' : 'blog.php';
+$only = section_sql($NAV);   // anterior y siguiente, dentro de la misma sección
 
 // Post anterior y siguiente, para seguir leyendo la serie.
-$nb = function (string $op, string $dir) use ($post) {
-    $st = db()->prepare("SELECT title, slug FROM posts WHERE status = 'published'
-        AND (created_at $op ? OR (created_at = ? AND id $op ?)) ORDER BY created_at $dir, id $dir LIMIT 1");
+$nb = function (string $op, string $dir) use ($post, $only) {
+    $st = db()->prepare("SELECT p.title, p.slug FROM posts p WHERE p.status = 'published' $only
+        AND (p.created_at $op ? OR (p.created_at = ? AND p.id $op ?)) ORDER BY p.created_at $dir, p.id $dir LIMIT 1");
     $st->execute([$post['created_at'], $post['created_at'], (int) $post['id']]);
     return $st->fetch();
 };
@@ -76,7 +79,7 @@ require __DIR__ . '/partials/header.php';
 <article class="article">
 <header>
 <h1><?= e($post['title']) ?></h1>
-<p class="meta"><time datetime="<?= e(date('Y-m-d', strtotime($post['created_at']))) ?>"><?= e(date('F j, Y', strtotime($post['created_at']))) ?></time><?php if ($post['cat_name']): ?> in <a class="link" href="<?= e(url('blog.php?cat=' . urlencode($post['cat_slug']))) ?>"><?= e($post['cat_name']) ?></a><?php endif; ?></p>
+<p class="meta"><time datetime="<?= e(date('Y-m-d', strtotime($post['created_at']))) ?>"><?= e(date('F j, Y', strtotime($post['created_at']))) ?></time><?php if ($post['cat_name']): ?> in <a class="link" href="<?= e(url($here . '?cat=' . urlencode($post['cat_slug']))) ?>"><?= e($post['cat_name']) ?></a><?php endif; ?></p>
 </header>
 <?php if ($cover): ?><img class="cover" src="<?= e($cover) ?>" alt="" width="1200" height="630"><?php endif; ?>
 <div class="body">
@@ -94,7 +97,7 @@ require __DIR__ . '/partials/header.php';
 <script src="<?= e(asset('vendor/qrcode.js')) ?>" defer></script>
 <?php endif; ?>
 <?php if ($ptags): ?>
-<p class="tags">Tagged <?php foreach ($ptags as $t): ?><a class="link" href="<?= e(url('blog.php?tag=' . urlencode($t['slug']))) ?>"><?= e($t['name']) ?></a> <?php endforeach; ?></p>
+<p class="tags">Tagged <?php foreach ($ptags as $t): ?><a class="link" href="<?= e(url($here . '?tag=' . urlencode($t['slug']))) ?>"><?= e($t['name']) ?></a> <?php endforeach; ?></p>
 <?php endif; ?>
 <?php if ($older || $newer): ?>
 <nav class="more" aria-label="More posts">

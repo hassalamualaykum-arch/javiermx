@@ -12,6 +12,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc><?= e(abs_url()) ?></loc><?php if ($latest): ?><lastmod><?= $latest ?></lastmod><?php endif; ?></url>
 <url><loc><?= e(abs_url('blog.php')) ?></loc><?php if ($latest): ?><lastmod><?= $latest ?></lastmod><?php endif; ?></url>
+<url><loc><?= e(abs_url('notes.php')) ?></loc><?php if ($latest): ?><lastmod><?= $latest ?></lastmod><?php endif; ?></url>
 <?php foreach ($posts as $p): ?>
 <url><loc><?= e(abs_url('post.php?slug=' . urlencode($p['slug']))) ?></loc><lastmod><?= date('Y-m-d', strtotime($p['updated_at'] ?? $p['created_at'])) ?></lastmod></url>
 <?php endforeach; ?>

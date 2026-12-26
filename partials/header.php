@@ -3,7 +3,7 @@
  * Espera: $meta_title, $meta_desc.
  * Opcionales: $ON_HOME (bool), $og_image (url), $canonical (ruta, ej. "blog.php"),
  *             $og_type ("website" | "article"), $json_ld (array → JSON-LD para Google), $noindex (bool),
- *             $NAV ("writing" | "store") para marcar la página actual en el menú.
+ *             $NAV ("writing" | "blog" | "store") para marcar la página actual en el menú.
  */
 require_once __DIR__ . '/seo.php';
 require_once __DIR__ . '/visits.php';
@@ -25,6 +25,7 @@ $anchor = function (string $id) use ($ON_HOME) {
 };
 $menu = [
     [url('blog.php'), 'Writing', $NAV === 'writing'],
+    [url('notes.php'), 'Blog', $NAV === 'blog'],
     [$anchor('focus'), 'About', false],
     [$anchor('projects'), 'Work', false],
     [$anchor('currently'), 'Places', false],

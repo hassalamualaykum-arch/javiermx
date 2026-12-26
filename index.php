@@ -39,10 +39,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'contact_s
 
 $projects = db()->query('SELECT * FROM projects ORDER BY sort_order, id')->fetchAll();
 $currently = db()->query('SELECT * FROM currently ORDER BY sort_order, id')->fetchAll();
+require_once __DIR__ . '/partials/blog.php';
+$groups = blog_groups();
 $posts = db()->query(
     "SELECT p.*, c.name AS cat_name FROM posts p
      LEFT JOIN categories c ON c.id = p.category_id
-     WHERE p.status = 'published'
+     WHERE p.status = 'published'" . section_sql('writing') . "
      ORDER BY p.created_at DESC, p.id DESC LIMIT 7"
 )->fetchAll();
 
@@ -151,6 +153,44 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 </div>
 </div>
 </section>
+
+<?php if ($groups): $keys = array_keys($groups); ?>
+<!-- CONSOLA DEL BLOG: el deslizador elige la categoría. Sin JavaScript, los nombres son enlaces normales. -->
+<section class="section wrap" id="blog">
+<h2>Blog</h2>
+<div class="console" style="--stops:<?= count($groups) ?>">
+<div class="console-deck">
+<p>Short, useful notes. Slide to pick a topic.</p>
+<div class="fader-row">
+<div class="fader"><div class="fader-cap" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Topic" aria-valuemin="1" aria-valuemax="<?= count($groups) ?>" aria-valuenow="1" aria-valuetext="<?= e($groups['']['name']) ?>"></div></div>
+<ul class="stops">
+<?php foreach ($groups as $slug => $g): ?>
+<li><a href="<?= e(url('notes.php' . ($slug !== '' ? '?cat=' . urlencode($slug) : ''))) ?>"<?= $slug === '' ? ' class="on"' : '' ?>><?= e($g['name']) ?></a></li>
+<?php endforeach; ?>
+</ul>
+</div>
+</div>
+<div class="console-view">
+<div class="strip-screen" aria-hidden="true"><span data-topic><?= e($groups['']['name']) ?></span><span data-n><?= count($groups['']['posts']) ?></span></div>
+<?php foreach ($groups as $slug => $g): ?>
+<div class="cards"<?= $slug === '' ? '' : ' hidden' ?> data-name="<?= e($g['name']) ?>" data-n="<?= count($g['posts']) ?>">
+<?php foreach (array_slice($g['posts'], 0, 3) as $po):
+    $cv = (string) $po['cover_image'];
+    $small = preg_replace('/\.webp$/', '-s.webp', $cv);     // versión de tarjeta de las ilustraciones de puntos
+    if (strpos($cv, 'assets/blog/') === 0 && is_file(__DIR__ . '/' . $small)) $cv = $small; ?>
+<a class="note" href="<?= e(url('post.php?slug=' . urlencode($po['slug']))) ?>">
+<?php if ($cv !== ''): ?><span class="note-img"><img src="<?= e(img_src($cv)) ?>" alt="" loading="lazy"></span><?php endif; ?>
+<span class="note-text"><strong><?= preg_replace('/\w+-\w+/u', '<b>$0</b>', e($po['title'])) ?></strong><span><?= e($po['excerpt']) ?></span></span>
+<time datetime="<?= e(date('Y-m-d', strtotime($po['created_at']))) ?>"><?= e(date('M d Y', strtotime($po['created_at']))) ?></time>
+</a>
+<?php endforeach; ?>
+</div>
+<?php endforeach; ?>
+</div>
+</div>
+<p class="after"><a class="link" href="<?= e(url('notes.php')) ?>">See all notes</a></p>
+</section>
+<?php endif; ?>
 
 <?php if ($projects): ?>
 <section class="section wrap" id="projects">
