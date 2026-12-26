@@ -123,28 +123,25 @@ require __DIR__ . '/partials/header.php';
 <?php endforeach; ?>
 </div>
 <?php
-// Retrato: se sube en Ajustes. Mientras no haya uno, se usa una foto que ya está en el sitio.
-$portrait = trim(setting('portrait_image'));
-$temp = $portrait === '';
-$portrait = img_src($temp ? 'uploads/326f5798a0ebb851.jpg' : $portrait);
+// Foto de cada tema => dónde queda la nariz (0 a 1 del ancho): hasta ahí llega el vidrio.
+$faces = [1 => ['javier-2.webp', .765], 2 => ['javier-1.webp', .74], 3 => ['javier-3.webp', .80], 4 => ['javier-1.webp', .74]];
 ?>
 <div class="viewer">
-<div class="viewer-deck">
+<div class="scene">
+<?php foreach ([1, 2, 3] as $n): ?>
+<img src="<?= e(asset("javier-$n.webp")) ?>" data-face="javier-<?= $n ?>.webp"<?= $n === 2 ? ' class="on"' : '' ?> alt="<?= $n === 1 ? 'Black and white portrait of Javier' : '' ?>" width="2000" height="1250" loading="lazy">
+<?php endforeach; ?>
+</div>
+<div class="slab" aria-hidden="true"></div>
+<canvas class="dust" aria-hidden="true"></canvas>
+<div class="topics">
 <h3><?= e(setting('focus_heading')) ?></h3>
 <?php for ($i = 1; $i <= 4; $i++): if (trim(setting("focus_{$i}_title")) === '') continue; ?>
-<div class="topic" data-shape="<?= $i ?>">
-<h4><button type="button"><i></i><span><?= e(setting("focus_{$i}_title")) ?></span></button></h4>
-<div class="topic-text"><p><strong aria-hidden="true"><?= e(setting("focus_{$i}_title")) ?></strong><?= e(setting("focus_{$i}_desc")) ?></p></div>
+<div class="topic" data-shape="<?= $i ?>" data-face="<?= e($faces[$i][0]) ?>" data-cut="<?= $faces[$i][1] ?>">
+<h4><button type="button"><?= e(setting("focus_{$i}_title")) ?></button></h4>
+<div class="topic-text"><p><?= e(setting("focus_{$i}_desc")) ?></p></div>
 </div>
 <?php endfor; ?>
-</div>
-<div class="bezel">
-<div class="portrait<?= $temp ? ' temp' : '' ?>" data-on="1">
-<?php foreach ([1, 2, 3, 4] as $w): /* cuatro ventanas a la misma foto: la del tema elegido se enfoca */ ?>
-<div class="pane pane-<?= $w ?>"><div class="photo"><img src="<?= e($portrait) ?>" alt="<?= $w === 1 ? 'Portrait of Javier' : '' ?>" loading="lazy"></div></div><i class="rim rim-<?= $w ?>"></i>
-<?php endforeach; ?>
-<canvas class="dust" aria-hidden="true"></canvas>
-</div>
 </div>
 </div>
 </section>

@@ -196,19 +196,30 @@
     var free = i % 6 === 0;
     dots.push({ x: (Math.random() - .5) * 1.3, y: (Math.random() - .5) * 1.3, z: (Math.random() - .5) * 1.2, vx: 0, vy: 0, vz: 0, free: free,
       fx: (Math.random() - .5) * 1.25, fy: (Math.random() - .5) * 1.15, fz: (Math.random() - .5) * 1.3,
-      s: .7 + Math.pow(Math.random(), 3) * 1.7, k: .012 + Math.random() * .02, p: Math.random() * 6.28, lit: Math.random() < .16 });
+      s: .7 + Math.pow(Math.random(), 3) * 1.7, k: .012 + Math.random() * .02, p: Math.random() * 6.28, tone: Math.random() });
   }
-  var ink = sprites('#F4F6F5'), amber = sprites(signal);
+  var ink = sprites('#101315'), white = sprites('#FFFFFF'), amber = sprites(signal);
 
   var now = 0, mouse = { x: 9, y: 9, tx: 0, ty: 0 }, ry = 0, rx = 0, t = 0;
   function resize() {
     var r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.5);
     cv.width = r.width * dpr; cv.height = r.height * dpr; size = Math.min(cv.width, cv.height);
   }
-  var frame = cv.parentNode, photo = document.querySelectorAll('.photo');
+  /* El vidrio llega hasta la nariz. Al cambiar de tema barre toda la foto, la cambia mientras la tapa y regresa. */
+  var viewer = document.querySelector('.viewer'), faces = [].slice.call(viewer.querySelectorAll('.scene img')), turn = 0;
+  function cut(el) {
+    var box = viewer.querySelector('.scene').getBoundingClientRect(), wide = Math.max(box.width, box.height * 1.6); // object-fit: cover, pegada a la derecha
+    return box.width - (1 - el.dataset.cut) * wide;
+  }
+  function settle() { viewer.style.setProperty('--cut', cut(topics[now]) + 'px'); }
+  function swap(el) { faces.forEach(function (im) { im.classList.toggle('on', im.dataset.face === el.dataset.face); }); }
   function pick(n) {
-    now = n; frame.dataset.on = topics[n].dataset.shape;
-    topics.forEach(function (el, i) { el.classList.toggle('on', i === n); el.querySelector('button').setAttribute('aria-expanded', i === n); });
+    if (n === now && topics[n].classList.contains('on')) return;
+    now = n; var el = topics[n], mine = ++turn;
+    topics.forEach(function (x, i) { x.classList.toggle('on', i === n); x.querySelector('button').setAttribute('aria-pressed', i === n); });
+    if (still) { swap(el); settle(); return; }
+    viewer.style.setProperty('--cut', viewer.clientWidth + 'px');
+    setTimeout(function () { if (mine === turn) { swap(el); settle(); } }, 430);
   }
   function step(jump) {
     t += .016;
@@ -226,19 +237,19 @@
       var x = d.x * cy + d.z * sy, z = d.z * cy - d.x * sy, y = d.y * cx - z * sx; z = z * cx + d.y * sx;
       var w = 1.7 / (1.7 + z), X = x * w, Y = y * w, dx = X - mouse.x, dy = Y - mouse.y, q = dx * dx + dy * dy;
       if (q < .022 && !jump) { var f = (.022 - q) * .32 / (Math.sqrt(q) + .02); d.vx += dx * f; d.vy += dy * f; } // el dedo aparta el polvo
-      var blur = Math.min(4, Math.abs(z) * 8 | 0), rad = d.s * size / 260 * w * (1 + blur * .75);
+      var blur = Math.min(4, Math.abs(z) * 8 | 0), rad = d.s * size / 330 * w * (1 + blur * .75);
       ctx.globalAlpha = Math.max(.14, .92 - blur * .2);
-      ctx.drawImage((d.lit ? amber : ink)[blur], cv.width / 2 + X * size - rad, cv.height / 2 + Y * size - rad, rad * 2, rad * 2);
+      ctx.drawImage((d.tone < .16 ? amber : d.tone < .5 ? white : ink)[blur], cv.width / 2 + X * size - rad, cv.height / 2 + Y * size - rad, rad * 2, rad * 2);
     }
     ctx.globalAlpha = 1;
   }
-  resize(); pick(0);
+  resize(); topics[0].classList.add('on'); topics.forEach(function (x, i) { x.querySelector('button').setAttribute('aria-pressed', i === 0); }); swap(topics[0]); settle();
   if (still) {
-    var redraw = function () { resize(); step(true); }; redraw(); addEventListener('resize', redraw);
+    var redraw = function () { resize(); settle(); step(true); }; redraw(); addEventListener('resize', redraw);
     topics.forEach(function (el, n) { el.querySelector('button').addEventListener('click', function () { pick(n); step(true); }); });
     return;
   }
-  addEventListener('resize', resize);
+  addEventListener('resize', function () { resize(); settle(); });
   var raf = 0, auto = 0, used = false;
   function loop() { step(false); raf = requestAnimationFrame(loop); }
   new IntersectionObserver(function (en) {
@@ -246,18 +257,25 @@
     if (!on) return;
     raf = requestAnimationFrame(loop);
     // Avanza solo hasta que alguien toca un botón; desde ahí manda la persona
-    if (!used) auto = setInterval(function () { pick((now + 1) % topics.length); }, 6500);
+    if (!used) auto = setInterval(function () { pick((now + 1) % topics.length); }, 7000);
   }, { threshold: .25 }).observe(cv);
   topics.forEach(function (el, n) {
-    el.querySelector('button').addEventListener('click', function () { used = true; clearInterval(auto); pick(n); });
+    var go = function () { used = true; clearInterval(auto); pick(n); }, wait;
+    el.addEventListener('click', go);
+    el.querySelector('button').addEventListener('focus', go);
+    // Con mouse basta pasar por encima; la pausa corta evita que cambie al ir de paso
+    el.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') wait = setTimeout(go, 140); });
+    el.addEventListener('pointerleave', function () { clearTimeout(wait); });
   });
-  // La foto se mueve apenas detrás de las partículas: da profundidad
-  cv.addEventListener('pointermove', function () { if (window.gsap) gsap.to(photo, { x: -mouse.tx * 26, y: -mouse.ty * 18, duration: .9, ease: 'power3.out', overwrite: true }); });
-  cv.addEventListener('pointerleave', function () { if (window.gsap) gsap.to(photo, { x: 0, y: 0, duration: 1.2, ease: 'power3.out', overwrite: true }); });
-  cv.addEventListener('pointermove', function (ev) {
+  // La foto se mueve apenas al revés que el mouse: da profundidad
+  viewer.addEventListener('pointermove', function (ev) {
+    if (!window.gsap || ev.pointerType !== 'mouse') return; var r = viewer.getBoundingClientRect();
+    gsap.to(faces, { x: -((ev.clientX - r.left) / r.width - .5) * 18, y: -((ev.clientY - r.top) / r.height - .5) * 14, duration: 1, ease: 'power3.out', overwrite: true });
+  });
+  viewer.addEventListener('pointermove', function (ev) {
     var r = cv.getBoundingClientRect(), m = Math.min(r.width, r.height);
     mouse.x = (ev.clientX - r.left - r.width / 2) / m; mouse.y = (ev.clientY - r.top - r.height / 2) / m;
     mouse.tx = mouse.x; mouse.ty = mouse.y;
   }, { passive: true });
-  ['pointerleave', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function () { mouse.x = mouse.y = 9; mouse.tx = mouse.ty = 0; }); });
+  ['pointerleave', 'pointercancel'].forEach(function (k) { viewer.addEventListener(k, function () { mouse.x = mouse.y = 9; mouse.tx = mouse.ty = 0; }); });
 })();

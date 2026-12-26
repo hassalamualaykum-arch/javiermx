@@ -14,7 +14,6 @@ $fields = [
     'linkedin_url'     => ['URL de LinkedIn', 'text'],
     'x_url'            => ['URL de X', 'text'],
     'signal_color'     => ['Color de la luz (perilla, aguja y lámpara)', 'color'],
-    'portrait_image'   => ['Tu retrato (vertical 4:5, ideal 1600 × 2000, máx. 5 MB; se pone solo en blanco y negro)', 'image'],
     '_focus'           => ['Temas (sección "About me")', 'section'],
     'focus_heading'    => ['Temas — titular', 'text'],
     'focus_1_title'    => ['Tema 1 — título', 'text'],
