@@ -7,7 +7,7 @@ require __DIR__ . '/_devices.php';
 require __DIR__ . '/_throttle.php';
 $me = (int) current_user()['id'];
 $list = devices($me);
-if (isset($_GET['n'])) { header('Cache-Control: no-store'); exit((string) count($list)); }
+if (isset($_GET['n'])) { header('Cache-Control: no-store'); exit((string) max(array_column($list, 'id') ?: [0])); }
 
 $link = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -35,7 +35,7 @@ admin_head('Dispositivos');
 <h1 class="page">Dispositivos</h1>
 <?php if ($link): ?>
 <div class="card pair">
-<div class="qr" id="alta-qr" data-url="<?= e($link['url']) ?>" data-seconds="<?= (int) $link['seconds'] ?>" data-count="<?= count($list) ?>"></div>
+<div class="qr" id="alta-qr" data-url="<?= e($link['url']) ?>" data-seconds="<?= (int) $link['seconds'] ?>" data-last="<?= (int) max(array_column($list, 'id') ?: [0]) ?>"></div>
 <div>
 <h2 class="sec">Escanéalo con tu celular</h2>
 <p>Abre la cámara, apunta al código y toca el enlace. El celular te pedirá la huella y esta página se actualizará sola.</p>
@@ -51,7 +51,7 @@ admin_head('Dispositivos');
 <tr><th>Celular</th><th>Alta</th><th>Última entrada</th><th></th></tr>
 <?php foreach ($list as $d): ?>
 <tr>
-<td><?= e($d['name']) ?></td>
+<td><?= e($d['name']) ?><?= $d['device_hash'] === '' ? ' <span class="badge bad">Dalo de alta otra vez</span>' : '' ?></td>
 <td class="mono muted" data-l="Alta: "><?= e(date('Y-m-d', strtotime($d['created_at']))) ?></td>
 <td class="mono muted" data-l="Última entrada: "><?= $d['last_used'] ? e(date('Y-m-d H:i', strtotime($d['last_used']))) : 'Todavía no' ?></td>
 <td class="end">
@@ -64,6 +64,7 @@ admin_head('Dispositivos');
 <?php endforeach; ?>
 <?php if (!$list): ?><tr><td colspan="4" class="muted">Todavía no hay celulares. Agrega el tuyo para entrar sin escribir la contraseña.</td></tr><?php endif; ?>
 </table>
+<p class="muted">Solo entran los celulares de esta lista, aunque otro tenga tu misma cuenta de Google. Si borras los datos del navegador en uno, dalo de alta otra vez.</p>
 </div>
 <form method="post" class="card" style="max-width:520px">
 <?= csrf_field() ?>

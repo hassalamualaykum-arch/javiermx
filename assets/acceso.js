@@ -23,13 +23,12 @@
   }
 
   /** Pide la huella para un reto y devuelve lo que hay que mandar al servidor. */
-  function sign(rp, challenge) {
-    return navigator.credentials.get({ publicKey: { challenge: bin(challenge), rpId: rp, userVerification: 'required', timeout: 90000 } }).then(function (c) {
+  function sign(rp, challenge, only) {
+    return navigator.credentials.get({ publicKey: { challenge: bin(challenge), rpId: rp, allowCredentials: (only || []).map(function (k) { return { type: 'public-key', id: bin(k) }; }), userVerification: 'required', timeout: 90000 } }).then(function (c) {
       return { id: b64(c.rawId), client: b64(c.response.clientDataJSON), auth: b64(c.response.authenticatorData), sig: b64(c.response.signature) };
     });
   }
   var why = function (e) {
-    if (e && e.name === 'InvalidStateError') return 'Este celular ya estaba dado de alta.';
     if (e && e.name === 'NotAllowedError') return 'No se confirmó la huella. Vuelve a intentarlo.';
     return 'El celular no pudo usar la huella. Revisa que tenga bloqueo de pantalla activado.';
   };
@@ -43,16 +42,18 @@
     var lock = function (on) { phone.querySelectorAll('button').forEach(function (b) { b.disabled = on; }); };
     var alta = phone.querySelector('[data-alta]'), no = phone.querySelector('[data-no]');
     if ((alta || no) && !can) say('Este navegador no permite usar la huella. Abre el enlace en Chrome o Safari.');
+    var have = false;      // la llave ya está en este celular (la trajo la cuenta de Google): solo hay que firmar con ella
+    var reuse = function () { have = true; return sign(info.rp, info.challenge, info.known).then(function (s) { s['do'] = 'alta'; s.token = info.token; s.name = document.getElementById('name').value; return post(info.csrf, s); }); };
     if (alta) alta.addEventListener('click', function () {
       if (!can) return; msg.hidden = true; lock(true);
-      navigator.credentials.create({ publicKey: {
+      (have ? reuse() : navigator.credentials.create({ publicKey: {
         challenge: bin(info.challenge), rp: { id: info.rp, name: 'Panel javiermx' }, user: { id: bin(info.handle), name: info.user, displayName: info.user },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], timeout: 90000, attestation: 'none',
         authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
         excludeCredentials: info.known.map(function (k) { return { type: 'public-key', id: bin(k) }; }) } })
       .then(function (c) {
         return post(info.csrf, { 'do': 'alta', token: info.token, name: document.getElementById('name').value, id: b64(c.rawId), key: b64(c.response.getPublicKey()), client: b64(c.response.clientDataJSON) });
-      }).then(function (r) { if (r.ok) done('Celular listo', 'Ya puedes cerrar esta página. La próxima vez, escanea el código del login con la cámara.'); else { say(r.error); lock(false); } })
+      }, function (e) { if (e && e.name === 'InvalidStateError') return reuse(); throw e; })).then(function (r) { if (r.ok) done('Celular listo', 'Ya puedes cerrar esta página. La próxima vez, escanea el código del login con la cámara.'); else { say(r.error); lock(false); } })
       .catch(function (e) { say(why(e)); lock(false); });
     });
     phone.querySelectorAll('[data-num]').forEach(function (b) { b.addEventListener('click', function () {
@@ -120,7 +121,7 @@
   var add = document.getElementById('alta-qr');
   if (add) {
     draw(add, add.dataset.url);
-    var end = Date.now() + add.dataset.seconds * 1000, had = +add.dataset.count;
+    var end = Date.now() + add.dataset.seconds * 1000, had = +add.dataset.last;
     (function look() {
       setTimeout(function () {
         if (Date.now() > end) { location.href = 'devices.php'; return; }
