@@ -122,14 +122,30 @@ require __DIR__ . '/partials/header.php';
 <p><?= e(trim($par)) ?></p>
 <?php endforeach; ?>
 </div>
-<div class="stage">
-<div class="topics">
+<?php
+// Retrato: se sube en Ajustes. Mientras no haya uno, se usa una foto que ya está en el sitio.
+$portrait = trim(setting('portrait_image'));
+$temp = $portrait === '';
+$portrait = img_src($temp ? 'uploads/326f5798a0ebb851.jpg' : $portrait);
+?>
+<div class="viewer">
+<div class="viewer-deck">
 <h3><?= e(setting('focus_heading')) ?></h3>
 <?php for ($i = 1; $i <= 4; $i++): if (trim(setting("focus_{$i}_title")) === '') continue; ?>
-<div class="topic" data-shape="<?= $i ?>"><h4><?= e(setting("focus_{$i}_title")) ?></h4><p><?= e(setting("focus_{$i}_desc")) ?></p></div>
+<div class="topic" data-shape="<?= $i ?>">
+<h4><button type="button"><i></i><span><?= e(setting("focus_{$i}_title")) ?></span></button></h4>
+<div class="topic-text"><p><strong aria-hidden="true"><?= e(setting("focus_{$i}_title")) ?></strong><?= e(setting("focus_{$i}_desc")) ?></p></div>
+</div>
 <?php endfor; ?>
 </div>
-<div class="dust-seat"><canvas class="dust" aria-hidden="true"></canvas></div>
+<div class="bezel">
+<div class="portrait<?= $temp ? ' temp' : '' ?>" data-on="1">
+<?php foreach ([1, 2, 3, 4] as $w): /* cuatro ventanas a la misma foto: la del tema elegido se enfoca */ ?>
+<div class="pane pane-<?= $w ?>"><div class="photo"><img src="<?= e($portrait) ?>" alt="<?= $w === 1 ? 'Portrait of Javier' : '' ?>" loading="lazy"></div></div><i class="rim rim-<?= $w ?>"></i>
+<?php endforeach; ?>
+<canvas class="dust" aria-hidden="true"></canvas>
+</div>
+</div>
 </div>
 </section>
 

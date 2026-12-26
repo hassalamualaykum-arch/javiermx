@@ -14,6 +14,7 @@ $fields = [
     'linkedin_url'     => ['URL de LinkedIn', 'text'],
     'x_url'            => ['URL de X', 'text'],
     'signal_color'     => ['Color de la luz (perilla, aguja y lámpara)', 'color'],
+    'portrait_image'   => ['Tu retrato (vertical 4:5, ideal 1600 × 2000, máx. 5 MB; se pone solo en blanco y negro)', 'image'],
     '_focus'           => ['Temas (sección "About me")', 'section'],
     'focus_heading'    => ['Temas — titular', 'text'],
     'focus_1_title'    => ['Tema 1 — título', 'text'],
@@ -31,7 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $up = db()->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)');
     foreach ($fields as $key => [, $type]) {
         if ($type === 'section') { continue; }
-        $up->execute([$key, trim($_POST[$key] ?? '')]);
+        $val = trim($_POST[$key] ?? '');
+        if ($type === 'image') { $val = handle_image($key . '_file', $val); }
+        $up->execute([$key, $val]);
     }
     flash('Ajustes guardados.');
     redirect(url('admin/settings.php'));
@@ -41,7 +44,7 @@ $s = settings();
 admin_head('Ajustes');
 ?>
 <h1 class="page">Ajustes</h1>
-<form method="post" class="card" style="max-width:720px;">
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:720px;">
 <?= csrf_field() ?>
 <?php foreach ($fields as $key => [$label, $type]): $val = $s[$key] ?? setting_defaults()[$key] ?? ($key === 'signal_color' ? '#FFB31A' : ''); ?>
 <?php if ($type === 'section'): ?>
@@ -50,6 +53,10 @@ admin_head('Ajustes');
 <label class="f" for="<?= e($key) ?>"><?= e($label) ?></label>
 <?php if ($type === 'area'): ?>
 <textarea class="in" id="<?= e($key) ?>" name="<?= e($key) ?>" rows="2"><?= e($val) ?></textarea>
+<?php elseif ($type === 'image'): ?>
+<input class="in" id="<?= e($key) ?>" name="<?= e($key) ?>" value="<?= e($val) ?>" placeholder="Pega un link o sube un archivo aquí abajo">
+<input class="in" style="margin-top:8px" name="<?= e($key) ?>_file" type="file" accept="image/*" aria-label="Subir retrato">
+<?php if ($val !== ''): ?><div style="margin-top:10px"><img class="thumb" style="width:120px;height:120px" src="<?= e(img_src($val)) ?>" alt=""></div><?php endif; ?>
 <?php elseif ($type === 'color'): ?>
 <input class="in" id="<?= e($key) ?>" name="<?= e($key) ?>" type="text" value="<?= e($val) ?>" placeholder="#FFB31A" style="max-width:180px">
 <?php else: ?>

@@ -196,16 +196,20 @@
     var free = i % 6 === 0;
     dots.push({ x: (Math.random() - .5) * 1.3, y: (Math.random() - .5) * 1.3, z: (Math.random() - .5) * 1.2, vx: 0, vy: 0, vz: 0, free: free,
       fx: (Math.random() - .5) * 1.25, fy: (Math.random() - .5) * 1.15, fz: (Math.random() - .5) * 1.3,
-      s: .7 + Math.pow(Math.random(), 3) * 1.7, k: .012 + Math.random() * .02, p: Math.random() * 6.28, lit: Math.random() < .07 });
+      s: .7 + Math.pow(Math.random(), 3) * 1.7, k: .012 + Math.random() * .02, p: Math.random() * 6.28, lit: Math.random() < .16 });
   }
-  var ink = sprites('#14171A'), amber = sprites(signal);
+  var ink = sprites('#F4F6F5'), amber = sprites(signal);
 
   var now = 0, mouse = { x: 9, y: 9, tx: 0, ty: 0 }, ry = 0, rx = 0, t = 0;
   function resize() {
     var r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.5);
     cv.width = r.width * dpr; cv.height = r.height * dpr; size = Math.min(cv.width, cv.height);
   }
-  function pick(n) { now = n; topics.forEach(function (el, i) { el.classList.toggle('on', i === n); }); }
+  var frame = cv.parentNode, photo = document.querySelectorAll('.photo');
+  function pick(n) {
+    now = n; frame.dataset.on = topics[n].dataset.shape;
+    topics.forEach(function (el, i) { el.classList.toggle('on', i === n); el.querySelector('button').setAttribute('aria-expanded', i === n); });
+  }
   function step(jump) {
     t += .016;
     ry += (mouse.tx * .7 + Math.sin(t * .35) * .22 - ry) * .05; rx += (mouse.ty * .4 - rx) * .05;
@@ -231,22 +235,25 @@
   resize(); pick(0);
   if (still) {
     var redraw = function () { resize(); step(true); }; redraw(); addEventListener('resize', redraw);
-    topics.forEach(function (el, n) { el.addEventListener('pointerenter', function () { pick(n); step(true); }); });
+    topics.forEach(function (el, n) { el.querySelector('button').addEventListener('click', function () { pick(n); step(true); }); });
     return;
   }
   addEventListener('resize', resize);
-  var raf = 0;
+  var raf = 0, auto = 0, used = false;
   function loop() { step(false); raf = requestAnimationFrame(loop); }
   new IntersectionObserver(function (en) {
-    cancelAnimationFrame(raf); if (en[en.length - 1].isIntersecting) raf = requestAnimationFrame(loop);
-  }).observe(cv);
-  // El tema que va pasando por el centro se enciende y el polvo toma su forma
-  function follow() {
-    var line = innerHeight * (innerWidth < 900 ? .72 : .52), best = 0, far = 1e9;
-    topics.forEach(function (el, n) { var r = el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - line); if (d < far) { far = d; best = n; } });
-    if (best !== now) pick(best);
-  }
-  addEventListener('scroll', follow, { passive: true }); follow();
+    var on = en[en.length - 1].isIntersecting; cancelAnimationFrame(raf); clearInterval(auto);
+    if (!on) return;
+    raf = requestAnimationFrame(loop);
+    // Avanza solo hasta que alguien toca un botón; desde ahí manda la persona
+    if (!used) auto = setInterval(function () { pick((now + 1) % topics.length); }, 6500);
+  }, { threshold: .25 }).observe(cv);
+  topics.forEach(function (el, n) {
+    el.querySelector('button').addEventListener('click', function () { used = true; clearInterval(auto); pick(n); });
+  });
+  // La foto se mueve apenas detrás de las partículas: da profundidad
+  cv.addEventListener('pointermove', function () { if (window.gsap) gsap.to(photo, { x: -mouse.tx * 26, y: -mouse.ty * 18, duration: .9, ease: 'power3.out', overwrite: true }); });
+  cv.addEventListener('pointerleave', function () { if (window.gsap) gsap.to(photo, { x: 0, y: 0, duration: 1.2, ease: 'power3.out', overwrite: true }); });
   cv.addEventListener('pointermove', function (ev) {
     var r = cv.getBoundingClientRect(), m = Math.min(r.width, r.height);
     mouse.x = (ev.clientX - r.left - r.width / 2) / m; mouse.y = (ev.clientY - r.top - r.height / 2) / m;
