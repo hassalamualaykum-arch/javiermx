@@ -60,10 +60,7 @@ foreach ($places as $i => $c) {
     if (!$c['is_now'] && ($noteUses[$c['note']] ?? 0) > 1) $places[$i]['note'] = '';
     if ($c['is_now']) $active = $i;
 }
-// Dónde va cada cinta alrededor de la figura: [x %, y %, giro]
-$tapeSpots = [[63, 9, -5], [80, 5, 3], [93, 14, -4], [62, 25, 4], [92.5, 32, 5], [63.5, 41, -3], [92, 51, -6],
-              [63, 58, 5], [92.5, 69, 4], [64, 75, -5], [91.5, 86, -3], [65, 91, 3]];
-$places = array_slice($places, 0, count($tapeSpots));
+[$tapeSpots, $perPage] = tape_layout(count($places));
 if (!isset($places[$active])) $active = 0;
 
 $socials = array_filter([
@@ -186,10 +183,13 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <?php $now = $places[$active]; $total = count($places); ?>
 <div class="atlas">
 <img class="atlas-bg" src="<?= e(asset('places.webp')) ?>" alt="Javier standing on a mountain with a backpack, looking up at the sky" width="2000" height="1271" loading="lazy">
-<div class="spots" role="group" aria-label="Places I have been">
-<?php foreach ($places as $i => $c): [$x, $y, $rot] = $tapeSpots[$i]; ?>
-<button type="button" class="spot<?= $i === $active ? ' on' : '' ?>" style="--x:<?= $x ?>%;--y:<?= $y ?>%;--r:<?= $rot ?>deg" aria-pressed="<?= $i === $active ? 'true' : 'false' ?>" data-img="<?= e($c['image']) ?>" data-region="<?= e($c['region']) ?>" data-year="<?= e($c['year']) ?>" data-note="<?= e($c['note']) ?>" data-focus="<?= $c['focus'] ?>"><?= e($c['city']) ?></button>
+<div class="spots<?= $perPage > 12 ? ' many' : '' ?>" role="group" aria-label="Places I have been" data-page="<?= intdiv($active, $perPage) ?>">
+<?php foreach ($places as $i => $c): [$x, $y, $rot, $mx, $my] = $tapeSpots[$i % $perPage]; $page = intdiv($i, $perPage); ?>
+<button type="button" class="spot<?= $i === $active ? ' on' : '' ?>" style="--x:<?= $x ?>%;--y:<?= $y ?>%;--r:<?= $rot ?>deg;--mx:<?= $mx ?>%;--my:<?= $my ?>%" data-page="<?= $page ?>"<?= $page === intdiv($active, $perPage) ? '' : ' hidden' ?> aria-pressed="<?= $i === $active ? 'true' : 'false' ?>" data-img="<?= e($c['image']) ?>" data-region="<?= e($c['region']) ?>" data-year="<?= e($c['year']) ?>" data-note="<?= e($c['note']) ?>" data-focus="<?= $c['focus'] ?>"><?= e($c['city']) ?></button>
 <?php endforeach; ?>
+<?php if ($total > $perPage): [$x, $y, $rot, $mx, $my] = $tapeSpots[$perPage]; ?>
+<button type="button" class="spot spot-more" style="--x:<?= $x ?>%;--y:<?= $y ?>%;--r:<?= $rot ?>deg;--mx:<?= $mx ?>%;--my:<?= $my ?>%" data-pages="<?= (int) ceil($total / $perPage) ?>">More places</button>
+<?php endif; ?>
 </div>
 <div class="visit" aria-live="polite">
 <h3><span data-city><?= e($now['city']) ?></span> <span class="visit-year" data-year><?= e($now['year']) ?></span></h3>

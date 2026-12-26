@@ -190,6 +190,11 @@ body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .spot:hover{rotate:0deg;scale:1.06}
 .spot.on{color:#fff;scale:1.08}
 .spot.on::before{background:repeating-linear-gradient(91deg,rgba(255,255,255,.07) 0 1px,transparent 1px 4px),rgba(12,14,16,.9)}
+.spot[hidden]{display:none}
+.many .spot{font-size:clamp(15.5px,1.42vw,18.5px);padding:9px 17px 10px}
+.spots{transition:opacity .24s,filter .24s} .spots.away{opacity:0;filter:blur(6px)}
+/* "More places": la misma cinta, blanca y opaca, para distinguirla de un lugar */
+.spot-more::before{background:repeating-linear-gradient(91deg,rgba(255,255,255,.16) 0 1px,transparent 1px 4px),rgba(250,251,250,.97)}
 .spot:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:0}
 
 /* ── Contacto ── */
@@ -315,8 +320,8 @@ textarea.input{resize:vertical}
   .atlas::after{background:linear-gradient(transparent min(78vw,520px),#15181a min(117vw,795px))}
   .spots{position:absolute;inset:0 0 auto;height:min(108vw,730px)}
   .spot{font-size:clamp(15px,4.1vw,24px);padding:9px 14px 10px}
-  .spot:nth-child(1){left:23%;top:3%}.spot:nth-child(2){left:64%;top:2.5%}.spot:nth-child(3){left:84%;top:12%}.spot:nth-child(4){left:13%;top:20%}.spot:nth-child(5){left:85%;top:30%}.spot:nth-child(6){left:17%;top:37%}
-  .spot:nth-child(7){left:84%;top:49%}.spot:nth-child(8){left:16%;top:55%}.spot:nth-child(9){left:85%;top:67%}.spot:nth-child(10){left:17%;top:73%}.spot:nth-child(11){left:84%;top:84%}.spot:nth-child(12){left:18%;top:89%}
+  .spot{left:var(--mx);top:var(--my)}
+  .many .spot{font-size:clamp(13.5px,3.6vw,21px);padding:8px 11px 9px}
   .visit{position:static;width:auto;min-height:84px} .print figcaption{padding:0 24px;font-size:17px} .visit h3{font-size:clamp(36px,10vw,60px)} .visit p{font-size:17px}
   .print{position:relative;left:0;bottom:0;width:100%;height:auto;margin-top:26px;padding:10px 10px 0} .print-photo{flex:none;aspect-ratio:1.45}
   .tape{width:84px;height:27px}.t1{left:-26px}.t2{right:-26px}.t3{left:-26px}.t4{right:-26px}

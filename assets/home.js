@@ -98,7 +98,7 @@
   /* ── Lugares: cada cinta cambia la foto pegada, que toma foco sobre la anterior ── */
   var atlas = document.querySelector('.atlas');
   if (atlas) {
-    var spots = [].slice.call(atlas.querySelectorAll('.spot')), frame = atlas.querySelector('.print-photo'),
+    var spots = [].slice.call(atlas.querySelectorAll('.spot[data-img]')), frame = atlas.querySelector('.print-photo'),
         visit = atlas.querySelector('.visit'), out = {}, turn = 0;
     ['city', 'year', 'note', 'region', 'count'].forEach(function (k) { out[k] = atlas.querySelector('[data-' + k + ']:not(.spot)'); });
     var load = function (s) {
@@ -126,6 +126,17 @@
     spots.forEach(function (s) {
       s.addEventListener('click', function () { choose(s); });
       s.addEventListener('pointerenter', function () { load(s); });
+    });
+    // Si hay muchos lugares, la cinta "More places" cambia el grupo de cintas
+    var more = atlas.querySelector('.spot-more'), group = atlas.querySelector('.spots');
+    if (more) more.addEventListener('click', function () {
+      var page = (Number(group.dataset.page) + 1) % Number(more.dataset.pages);
+      group.classList.add('away');
+      setTimeout(function () {
+        group.dataset.page = page;
+        spots.forEach(function (s) { s.hidden = Number(s.dataset.page) !== page; });
+        group.classList.remove('away');
+      }, still ? 0 : 240);
     });
   }
 })();
