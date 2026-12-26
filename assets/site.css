@@ -160,20 +160,37 @@ body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .work h3{font-size:clamp(34px,3.6vw,46px)}
 .work .kind{margin-bottom:16px}
 
-/* ── Lugares: la rendija elegida se enfoca ── */
-.strip{position:relative;display:flex;gap:8px;height:clamp(440px,46vw,560px);margin-top:40px}
-.slice{position:relative;flex:1 1 0;min-width:0;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--groove);cursor:pointer;transition:flex-grow .55s cubic-bezier(.2,.8,.2,1)}
-.slice.on{flex-grow:6;cursor:default}
-.slice img{position:absolute;left:50%;top:0;width:clamp(330px,42vw,500px);width:round(clamp(330px,42vw,500px),2px);max-width:none;height:100%;object-fit:cover;transform:translateX(-50%) scale(1.12);filter:grayscale(1) contrast(1.05) blur(11px);transition:filter .55s,transform .55s}
-.slice:hover img{filter:grayscale(1) contrast(1.05) blur(6px)}
-.slice.on img{transform:translateX(-50%);filter:grayscale(1) contrast(1.12)}
-/* Grano de puntos definidos (sin suavizar), más ligero que el de los retratos: estas fotos tienen detalles pequeños */
-.slice{isolation:isolate}
-.slice::after{content:'';position:absolute;inset:0;background-size:256px;image-rendering:pixelated;mix-blend-mode:overlay;opacity:.5;pointer-events:none}
-.slice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.slice:focus-visible{outline-offset:2px;border-radius:16px}
-.strip-cap{margin:20px 0 0;min-height:1.6em;color:var(--soft)}
-.strip-cap strong{color:var(--ink);font:900 32px/1 var(--dots);letter-spacing:-.04em;margin-right:14px}
+/* ── Lugares: cintas con los nombres alrededor de la figura y la foto pegada con cinta ── */
+.atlas{position:relative;isolation:isolate;margin-top:40px;aspect-ratio:1144/727;overflow:hidden;background:#6d7073;box-shadow:var(--up);color:#fff}
+.atlas-bg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:100% 50%}
+/* grano de los retratos sobre el paisaje, y sombra a la izquierda para que se lea el texto */
+.atlas::before{content:'';position:absolute;inset:0;z-index:-1;background-size:230px;mix-blend-mode:overlay;opacity:.42}
+.atlas::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(10,12,14,.72) 0,rgba(10,12,14,.5) 34%,transparent 60%)}
+.visit{position:absolute;left:6%;top:7%;width:47%;transition:opacity .22s,filter .22s}
+.visit.away{opacity:0;filter:blur(8px)}
+.visit h3{font-size:clamp(38px,5.2vw,68px);line-height:.95;letter-spacing:-.06em}
+.visit-year{color:var(--signal);font-size:.5em;letter-spacing:-.04em;white-space:nowrap}
+.visit p{margin:14px 0 0;max-width:40ch;font-size:18px;line-height:1.5;color:#EEF0F1}
+.visit p:empty{display:none}
+.print{position:absolute;left:6%;bottom:7%;width:49%;height:59%;margin:0;padding:13px 13px 0;display:flex;flex-direction:column;background:#F2F3F2;color:var(--ink);box-shadow:0 22px 50px rgba(0,0,0,.5),0 2px 5px rgba(0,0,0,.3);rotate:-.8deg}
+.print-photo{position:relative;flex:1;min-height:0;overflow:hidden;background:#26292b;isolation:isolate}
+.print-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:grayscale(1) contrast(1.12) blur(18px);transition:opacity .55s,filter .85s cubic-bezier(.3,0,.2,1)}
+.print-photo img.on{opacity:1;filter:grayscale(1) contrast(1.12)}
+.print-photo::after{content:'';position:absolute;inset:0;z-index:2;background-size:256px;image-rendering:pixelated;mix-blend-mode:overlay;opacity:.5;pointer-events:none}
+.print figcaption{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:54px;padding:0 46px;font:900 20px/1.1 var(--dots);letter-spacing:-.03em}
+.print figcaption span{color:var(--soft);white-space:nowrap}
+
+/* Cinta translúcida: fibras finas, brillo en los extremos y cortes dentados */
+.tape,.spot::before{--teeth:polygon(0 0,5px 8%,1px 17%,6px 26%,2px 35%,6px 45%,1px 55%,5px 64%,2px 74%,6px 83%,1px 92%,4px 100%,calc(100% - 3px) 100%,calc(100% - 6px) 91%,calc(100% - 1px) 82%,calc(100% - 5px) 73%,calc(100% - 2px) 63%,calc(100% - 6px) 54%,calc(100% - 1px) 44%,calc(100% - 5px) 34%,calc(100% - 2px) 25%,calc(100% - 6px) 15%,calc(100% - 1px) 7%,100% 0);
+  clip-path:var(--teeth);background:linear-gradient(90deg,rgba(255,255,255,.35),transparent 14% 86%,rgba(255,255,255,.35)),repeating-linear-gradient(91deg,rgba(255,255,255,.13) 0 1px,transparent 1px 4px),linear-gradient(rgba(255,255,255,.22),transparent 30% 72%,rgba(60,66,70,.13)),rgba(226,229,227,var(--film,.52))}
+.tape{position:absolute;width:112px;height:34px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))}
+.t1{left:-40px;top:-10px;rotate:-41deg}.t2{right:-40px;top:-9px;rotate:39deg}.t3{left:-41px;bottom:-8px;rotate:40deg}.t4{right:-41px;bottom:-9px;rotate:-38deg}
+.spot{position:absolute;left:var(--x);top:var(--y);translate:-50% 0;rotate:var(--r);padding:10px 20px 11px;border:0;background:none;color:var(--ink);font:900 clamp(17px,1.6vw,21px)/1 var(--dots);letter-spacing:-.03em;-webkit-text-stroke:.45px currentColor;white-space:nowrap;cursor:pointer;filter:drop-shadow(0 3px 4px rgba(0,0,0,.34));transition:rotate .3s,scale .3s}
+.spot::before{content:'';position:absolute;inset:0;z-index:-1;--film:.64;transition:opacity .25s}
+.spot:hover{rotate:0deg;scale:1.06}
+.spot.on{color:#fff;scale:1.08}
+.spot.on::before{background:repeating-linear-gradient(91deg,rgba(255,255,255,.07) 0 1px,transparent 1px 4px),rgba(12,14,16,.9)}
+.spot:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:0}
 
 /* ── Contacto ── */
 .contact{display:grid;grid-template-columns:1fr minmax(0,480px);gap:clamp(40px,8vw,120px);align-items:start}
@@ -292,6 +309,17 @@ textarea.input{resize:vertical}
 }
 @media (max-width:900px){.menu{display:none} .menu-sm{display:block}}
 @media (max-width:820px){
+  /* Lugares: arriba la figura con sus cintas, abajo el texto y la foto */
+  .atlas{aspect-ratio:auto;padding:min(112vw,760px) 22px 34px;overflow:clip;background:#15181a}
+  .atlas-bg{height:min(118vw,800px);object-position:88% 50%}
+  .atlas::after{background:linear-gradient(transparent min(78vw,520px),#15181a min(117vw,795px))}
+  .spots{position:absolute;inset:0 0 auto;height:min(108vw,730px)}
+  .spot{font-size:clamp(15px,4.1vw,24px);padding:9px 14px 10px}
+  .spot:nth-child(1){left:23%;top:3%}.spot:nth-child(2){left:64%;top:2.5%}.spot:nth-child(3){left:84%;top:12%}.spot:nth-child(4){left:13%;top:20%}.spot:nth-child(5){left:85%;top:30%}.spot:nth-child(6){left:17%;top:37%}
+  .spot:nth-child(7){left:84%;top:49%}.spot:nth-child(8){left:16%;top:55%}.spot:nth-child(9){left:85%;top:67%}.spot:nth-child(10){left:17%;top:73%}.spot:nth-child(11){left:84%;top:84%}.spot:nth-child(12){left:18%;top:89%}
+  .visit{position:static;width:auto;min-height:84px} .print figcaption{padding:0 24px;font-size:17px} .visit h3{font-size:clamp(36px,10vw,60px)} .visit p{font-size:17px}
+  .print{position:relative;left:0;bottom:0;width:100%;height:auto;margin-top:26px;padding:10px 10px 0} .print-photo{flex:none;aspect-ratio:1.45}
+  .tape{width:84px;height:27px}.t1{left:-26px}.t2{right:-26px}.t3{left:-26px}.t4{right:-26px}
   /* Pantalla angosta: la foto con su vidrio arriba y los temas abajo */
   .viewer{display:block;min-height:0;background:var(--plate)}
   .scene{position:relative;inset:auto;z-index:0;height:min(80vw,560px)}
@@ -305,11 +333,6 @@ textarea.input{resize:vertical}
   .contact .drift{top:auto;bottom:-90px;height:700px}
   .foot-end{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px 28px} .foot-end p{margin:0}
   .work{grid-template-columns:1fr}
-  /* En el celular la tira se desliza y se enfoca la foto del centro */
-  .strip{height:auto;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*clamp(18px,4vw,48px));padding-inline:14vw;scrollbar-width:none;gap:12px}
-  .strip::-webkit-scrollbar{display:none}
-  .slice,.slice.on{flex:0 0 72vw;height:96vw;scroll-snap-align:center;border-radius:22px;transition:none}
-  .slice img{width:100%}
 }
 @media (max-width:360px){.key-read{padding:0 12px;font-size:16px} .deck{gap:12px!important}}
 @media (max-width:600px){

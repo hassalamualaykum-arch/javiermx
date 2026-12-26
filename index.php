@@ -47,15 +47,24 @@ $posts = db()->query(
 )->fetchAll();
 
 require_once __DIR__ . '/partials/format.php';
+require_once __DIR__ . '/partials/places.php';
 
 // Los proyectos de relleno ("[ Project name ]") no se muestran hasta que les pongas nombre.
 $projects = array_values(array_filter($projects, fn($p) => !preg_match('/^\W*project name\W*$/i', $p['title'])));
 
-// Si todas las fotos tienen la misma nota ("Home base."), solo se muestra en la ciudad actual.
-$sameNote = count($currently) > 1 && count(array_unique(array_column($currently, 'note'))) === 1;
-$places = array_values(array_filter($currently, fn($c) => img_src((string) $c['image']) !== ''));
+// Una nota repetida en varias ciudades ("Home base.") solo se muestra en la actual.
+$noteUses = array_count_values(array_map(fn($c) => trim((string) $c['note']), $currently));
+$places = array_values(array_filter(array_map('place_info', $currently), fn($c) => $c['image'] !== ''));
 $active = 0;
-foreach ($places as $i => $c) { if ($c['is_now']) $active = $i; }
+foreach ($places as $i => $c) {
+    if (!$c['is_now'] && ($noteUses[$c['note']] ?? 0) > 1) $places[$i]['note'] = '';
+    if ($c['is_now']) $active = $i;
+}
+// Dónde va cada cinta alrededor de la figura: [x %, y %, giro]
+$tapeSpots = [[63, 9, -5], [80, 5, 3], [93, 14, -4], [62, 25, 4], [92.5, 32, 5], [63.5, 41, -3], [92, 51, -6],
+              [63, 58, 5], [92.5, 69, 4], [64, 75, -5], [91.5, 86, -3], [65, 91, 3]];
+$places = array_slice($places, 0, count($tapeSpots));
+if (!isset($places[$active])) $active = 0;
 
 $socials = array_filter([
     'GitHub'   => real_link(setting('github_url')),
@@ -174,15 +183,24 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <?php if ($places): ?>
 <section class="section wrap" id="currently">
 <h2>Places</h2>
-<div class="strip" role="group" aria-label="Photos by city">
-<?php foreach ($places as $i => $c): $note = $sameNote && !$c['is_now'] ? '' : $c['note']; ?>
-<button type="button" class="slice<?= $i === $active ? ' on' : '' ?>" aria-pressed="<?= $i === $active ? 'true' : 'false' ?>" data-note="<?= e($note) ?>" data-now="<?= (int) $c['is_now'] ?>">
-<img src="<?= e(img_src($c['image'])) ?>" alt="" loading="lazy">
-<span><?= e($c['city']) ?></span>
-</button>
+<?php $now = $places[$active]; $total = count($places); ?>
+<div class="atlas">
+<img class="atlas-bg" src="<?= e(asset('places.webp')) ?>" alt="Javier standing on a mountain with a backpack, looking up at the sky" width="2000" height="1271" loading="lazy">
+<div class="spots" role="group" aria-label="Places I have been">
+<?php foreach ($places as $i => $c): [$x, $y, $rot] = $tapeSpots[$i]; ?>
+<button type="button" class="spot<?= $i === $active ? ' on' : '' ?>" style="--x:<?= $x ?>%;--y:<?= $y ?>%;--r:<?= $rot ?>deg" aria-pressed="<?= $i === $active ? 'true' : 'false' ?>" data-img="<?= e($c['image']) ?>" data-region="<?= e($c['region']) ?>" data-year="<?= e($c['year']) ?>" data-note="<?= e($c['note']) ?>" data-focus="<?= $c['focus'] ?>"><?= e($c['city']) ?></button>
 <?php endforeach; ?>
 </div>
-<p class="strip-cap" aria-live="polite"><strong><?= e($places[$active]['city']) ?></strong> <span><?= e($sameNote && !$places[$active]['is_now'] ? '' : $places[$active]['note']) ?></span></p>
+<div class="visit" aria-live="polite">
+<h3><span data-city><?= e($now['city']) ?></span> <span class="visit-year" data-year><?= e($now['year']) ?></span></h3>
+<p data-note><?= e($now['note']) ?></p>
+</div>
+<figure class="print">
+<div class="print-photo"><img class="on" src="<?= e($now['image']) ?>" alt="Javier in <?= e($now['city']) ?>" style="object-position:50% <?= $now['focus'] ?>%" loading="lazy"></div>
+<figcaption><strong data-region><?= e($now['region'] ?: $now['city']) ?></strong><span data-count><?= ($active + 1) . ' of ' . $total ?></span></figcaption>
+<i class="tape t1"></i><i class="tape t2"></i><i class="tape t3"></i><i class="tape t4"></i>
+</figure>
+</div>
 </section>
 <?php endif; ?>
 

@@ -95,32 +95,37 @@
     if (!still && last > 0) { pos.v = Math.min(last, 3); draw(); go(0, 1.5); }
   }
 
-  /* ── Lugares ── */
-  var strip = document.querySelector('.strip');
-  if (strip) {
-    var slices = [].slice.call(strip.children), cap = document.querySelector('.strip-cap'),
-        small = matchMedia('(max-width: 760px)');
-    var pick = function (s) {
+  /* ── Lugares: cada cinta cambia la foto pegada, que toma foco sobre la anterior ── */
+  var atlas = document.querySelector('.atlas');
+  if (atlas) {
+    var spots = [].slice.call(atlas.querySelectorAll('.spot')), frame = atlas.querySelector('.print-photo'),
+        visit = atlas.querySelector('.visit'), out = {}, turn = 0;
+    ['city', 'year', 'note', 'region', 'count'].forEach(function (k) { out[k] = atlas.querySelector('[data-' + k + ']:not(.spot)'); });
+    var load = function (s) {
+      if (!s.photo) { s.photo = new Image(); s.photo.src = s.dataset.img; s.photo.alt = 'Javier in ' + s.textContent; s.photo.style.objectPosition = '50% ' + s.dataset.focus + '%'; }
+      return s.photo;
+    };
+    var choose = function (s) {
       if (s.classList.contains('on')) return;
-      slices.forEach(function (x) { x.classList.toggle('on', x === s); x.setAttribute('aria-pressed', x === s); });
-      cap.querySelector('strong').textContent = s.querySelector('span').textContent;
-      cap.querySelector('span').textContent = s.dataset.note;
+      var mine = ++turn, img = load(s);
+      spots.forEach(function (x) { x.classList.toggle('on', x === s); x.setAttribute('aria-pressed', x === s); });
+      visit.classList.add('away');
+      setTimeout(function () {
+        if (mine !== turn) return;
+        out.city.textContent = s.textContent; out.year.textContent = s.dataset.year; out.note.textContent = s.dataset.note;
+        out.region.textContent = s.dataset.region || s.textContent; out.count.textContent = spots.indexOf(s) + 1 + ' of ' + spots.length;
+        visit.classList.remove('away');
+      }, still ? 0 : 220);
+      var show = function () {
+        if (mine !== turn) return;
+        img.classList.remove('on'); frame.appendChild(img); void img.offsetWidth; img.classList.add('on');
+        setTimeout(function () { if (mine === turn) [].slice.call(frame.querySelectorAll('img')).forEach(function (x) { if (x !== img) x.remove(); }); }, still ? 0 : 900);
+      };
+      (img.decode ? img.decode() : Promise.resolve()).then(show, show);
     };
-    var center = function (s, smooth) {
-      strip.scrollTo({ left: s.offsetLeft - (strip.clientWidth - s.offsetWidth) / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
-    };
-    slices.forEach(function (s) { s.addEventListener('click', function () { small.matches ? center(s, true) : pick(s); }); });
-    var wait;
-    strip.addEventListener('scroll', function () {
-      if (!small.matches) return;
-      cancelAnimationFrame(wait);
-      wait = requestAnimationFrame(function () {
-        var mid = strip.scrollLeft + strip.clientWidth / 2;
-        pick(slices.reduce(function (a, b) {
-          return Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a;
-        }));
-      });
-    }, { passive: true });
-    if (small.matches) center(strip.querySelector('.on'), false);
+    spots.forEach(function (s) {
+      s.addEventListener('click', function () { choose(s); });
+      s.addEventListener('pointerenter', function () { load(s); });
+    });
   }
 })();

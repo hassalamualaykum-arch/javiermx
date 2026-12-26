@@ -80,8 +80,8 @@ $menu = [
 <?php $__css = __DIR__ . '/../assets/site.css'; if (is_file($__css)) { readfile($__css); } ?>
 :root{--signal:<?= e($signal) ?>;}
 body::after{background-image:url('<?= e(asset('grain.png')) ?>')}
-.scene::after,.slab::after{background-image:url('<?= e(asset('film.png')) ?>')}
-.slice::after{background-image:url('<?= e(asset('grain-photo.png')) ?>')}
+.scene::after,.slab::after,.atlas::before{background-image:url('<?= e(asset('film.png')) ?>')}
+.print-photo::after{background-image:url('<?= e(asset('grain-photo.png')) ?>')}
 </style>
 </head>
 <body>
