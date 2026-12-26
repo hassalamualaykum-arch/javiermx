@@ -63,7 +63,13 @@ $menu = [
 <?php endif; ?>
 <link rel="preload" href="<?= e(url('assets/fonts/host-grotesk.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="<?= e(url('assets/fonts/doto.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.className = 'js';</script>
+<script>(function (h) {
+  h.className = 'js';
+<?php if ($ON_HOME): ?>
+  // Apertura de píxeles: una sola vez por visita, y nunca si la persona pidió menos movimiento
+  try { if (!sessionStorage.seen && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) { sessionStorage.seen = 1; h.className += ' opening'; } } catch (e) {}
+<?php endif; ?>
+})(document.documentElement);</script>
 <style>
 <?php foreach ([['host-grotesk.woff2', 'Host Grotesk', '300 800', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'],
                 ['host-grotesk-ext.woff2', 'Host Grotesk', '300 800', 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0'],

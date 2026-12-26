@@ -116,20 +116,20 @@ require __DIR__ . '/partials/header.php';
 </section>
 
 <section class="section wrap" id="focus">
-<div class="about">
-<div class="about-text">
 <h2>About me</h2>
+<div class="say">
 <?php foreach (preg_split('/\R+/', trim(setting('hero_lead'))) as $par): if (trim($par) === '') continue; ?>
 <p><?= e(trim($par)) ?></p>
 <?php endforeach; ?>
 </div>
-<canvas class="dust" aria-hidden="true"></canvas>
-</div>
-<h3 class="topics-title"><?= e(setting('focus_heading')) ?></h3>
+<div class="stage">
 <div class="topics">
+<h3><?= e(setting('focus_heading')) ?></h3>
 <?php for ($i = 1; $i <= 4; $i++): if (trim(setting("focus_{$i}_title")) === '') continue; ?>
 <div class="topic" data-shape="<?= $i ?>"><h4><?= e(setting("focus_{$i}_title")) ?></h4><p><?= e(setting("focus_{$i}_desc")) ?></p></div>
 <?php endfor; ?>
+</div>
+<div class="dust-seat"><canvas class="dust" aria-hidden="true"></canvas></div>
 </div>
 </section>
 
@@ -145,7 +145,7 @@ require __DIR__ . '/partials/header.php';
     $desc = trim(strtok(str_replace("\r", '', trim((string) $pr['description'])) . "\n", "\n"));
 ?>
 <article class="work<?= $img ? '' : ' no-img' ?>">
-<?php if ($img): ?><div class="work-img"><img src="<?= e($img) ?>" alt="<?= e($name) ?>" loading="lazy"></div><?php endif; ?>
+<?php if ($img): ?><div class="work-img"><span><img src="<?= e($img) ?>" alt="<?= e($name) ?>" loading="lazy"></span></div><?php endif; ?>
 <div class="work-text">
 <h3><?= e($name) ?></h3>
 <p class="kind"><?= e($pr['kind']) ?></p>

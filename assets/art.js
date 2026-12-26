@@ -5,9 +5,17 @@
 
   if (!still && window.gsap && window.ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
-    gsap.utils.toArray('.work-img img').forEach(function (img) {
-      gsap.fromTo(img, { scale: 1.1, yPercent: -4 }, { yPercent: 4, ease: 'none', scrollTrigger: { trigger: img, start: 'top bottom', end: 'bottom top', scrub: true } });
+    // El texto se enciende palabra por palabra al bajar
+    gsap.utils.toArray('.say p').forEach(function (p) {
+      p.innerHTML = p.textContent.trim().split(/\s+/).map(function (w) { var s = document.createElement('span'); s.textContent = w; return s.outerHTML; }).join(' ');
+      gsap.fromTo(p.children, { opacity: .16 }, { opacity: 1, ease: 'none', stagger: .12, scrollTrigger: { trigger: p, start: 'top 82%', end: 'bottom 48%', scrub: .5 } });
     });
+    // Los títulos se encienden: los puntos de la letra crecen (la tipografía Doto lo trae en su grosor)
+    gsap.utils.toArray('h2, .contact .mail').forEach(function (h) {
+      if (h.closest('.body, .posts, .demo')) return;
+      gsap.fromTo(h, { fontWeight: 100 }, { fontWeight: 900, duration: 1.1, ease: 'power2.out', scrollTrigger: { trigger: h, start: 'top 88%' } });
+    });
+    addEventListener('load', function () { ScrollTrigger.refresh(); });
   }
 
   // Granos ya desenfocados en 5 niveles: lejos del foco se ven borrosos, como en una foto
@@ -21,9 +29,85 @@
     });
   }
 
+/* ── Apertura: columnas de píxeles que se apagan hacia abajo ── */
+  var root = document.documentElement;
+  if (root.classList.contains('opening')) (function () {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), cell = innerWidth < 760 ? 22 : 30;
+    c.className = 'pixels'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+    var cols = [], n = Math.ceil(c.width / cell), rows = Math.ceil(c.height / cell), k, start = null, LONG = 1050;
+    for (k = 0; k < n; k++) cols.push({ late: Math.random() * .45, amber: Math.random() < .2 });
+    function paint(p) {
+      x.clearRect(0, 0, c.width, c.height);
+      for (k = 0; k < n; k++) {
+        var q = Math.max(0, Math.min(1, (p - cols[k].late) / .55)), edge = q * q * (rows + 5);
+        for (var r = Math.max(0, Math.floor(edge) - 5); r < rows; r++) {
+          var near = r - edge;                                   // cerca del borde, los píxeles se encogen
+          var s = near >= 0 ? cell + 1 : Math.max(0, (near + 5) / 5) * cell * .8;
+          if (s < 1) continue;
+          x.fillStyle = near < 0 && cols[k].amber ? signal : '#0C0E10';
+          x.fillRect(k * cell + (cell - s) / 2, r * cell + (cell - s) / 2, s, s);
+        }
+      }
+    }
+    paint(0); root.classList.remove('opening');
+    requestAnimationFrame(function go(ts) {
+      if (start === null) start = ts;
+      var p = (ts - start) / LONG; paint(p);
+      if (p < 1) requestAnimationFrame(go); else c.remove();
+    });
+  })();
+
+  /* ── Fotos que se revelan con puntos, como la pantalla: de matriz a foto ── */
+  function develop(img, box) {
+    if (still || !img.complete || !img.naturalWidth) return;
+    var W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+    var old = box.querySelector('.matrix'); if (old) old.remove();
+    var c = document.createElement('canvas'), x = c.getContext('2d'), tiny = document.createElement('canvas'), y = tiny.getContext('2d');
+    var cell = 12, cw = Math.ceil(W / cell), ch = Math.ceil(H / cell);
+    c.className = 'matrix'; c.width = cw * cell; c.height = ch * cell; c.style.width = c.width + 'px'; c.style.height = c.height + 'px';
+    tiny.width = cw; tiny.height = ch;
+    // mismo encuadre que object-fit: cover
+    var iw = img.naturalWidth, ih = img.naturalHeight, z = Math.max(W / iw, H / ih), sw = W / z, sh = H / z;
+    y.imageSmoothingQuality = 'high'; y.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, cw, ch);
+    box.appendChild(c);
+    var start = null;
+    requestAnimationFrame(function go(ts) {
+      if (!c.isConnected) return;
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / 1100);
+      x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, c.width, c.height); x.beginPath();
+      for (var r = 0; r < ch; r++) for (var q = 0; q < cw; q++) {
+        var lag = (q / cw + r / ch) * .22, s = Math.max(.12, Math.min(1, (p - lag) / .45)) * cell;
+        x.rect(q * cell + (cell - s) / 2, r * cell + (cell - s) / 2, s, s);
+      }
+      x.fill(); x.globalCompositeOperation = 'source-in'; x.imageSmoothingEnabled = false; x.drawImage(tiny, 0, 0, c.width, c.height);
+      if (p < 1) requestAnimationFrame(go);
+      else { c.style.opacity = 0; setTimeout(function () { c.remove(); }, 420); }
+    });
+  }
+  window.develop = develop;
+  if (!still && 'IntersectionObserver' in window) {
+    var once = new IntersectionObserver(function (en) {
+      en.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        once.unobserve(e.target);
+        var img = e.target.querySelector('img'), run = function () { develop(img, e.target); };
+        img.complete ? run() : img.addEventListener('load', run, { once: true });
+      });
+    }, { threshold: .35 });
+    document.querySelectorAll('.work-img > span').forEach(function (b) { once.observe(b); });
+  }
+
+  /* ── Pie: el nombre se ilumina donde pasa el mouse ── */
+  var mark = document.querySelector('.wordmark');
+  if (mark) mark.addEventListener('pointermove', function (ev) {
+    var r = mark.getBoundingClientRect();
+    mark.style.setProperty('--x', ev.clientX - r.left + 'px'); mark.style.setProperty('--y', ev.clientY - r.top + 'px');
+  });
+
   /* ── Corriente de polvo: una cinta que ondula, pasa detrás del vidrio y se aparta del mouse ── */
   document.querySelectorAll('.drift').forEach(function (cv) {
-    var g = cv.getContext('2d'), dark = cv.dataset.tone === 'dark', box = cv.parentNode, W = 0, H = 0, dpr = 1;
+    var g = cv.getContext('2d'), dark = false, box = cv.parentNode, W = 0, H = 0, dpr = 1;
     var base = sprites(dark ? '#F1F3F2' : '#14171A'), amber = sprites(signal), white = sprites(dark ? '#8B949B' : '#FFFFFF');
     var small = innerWidth < 760, n = small ? 800 : dark ? 1200 : 2100, dots = [], i;
     function bell() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2; } // más granos al centro de la cinta
@@ -151,18 +235,18 @@
     return;
   }
   addEventListener('resize', resize);
-  var raf = 0, auto = 0, touched = 0;
+  var raf = 0;
   function loop() { step(false); raf = requestAnimationFrame(loop); }
   new IntersectionObserver(function (en) {
-    var on = en[en.length - 1].isIntersecting; cancelAnimationFrame(raf); clearInterval(auto);
-    if (!on) return;
-    raf = requestAnimationFrame(loop);
-    auto = setInterval(function () { if (Date.now() - touched > 9000) pick((now + 1) % topics.length); }, 5000);
-  }).observe(document.getElementById('focus'));
-  topics.forEach(function (el, n) {
-    var hit = function () { touched = Date.now(); pick(n); };
-    el.addEventListener('pointerenter', hit); el.addEventListener('click', hit);
-  });
+    cancelAnimationFrame(raf); if (en[en.length - 1].isIntersecting) raf = requestAnimationFrame(loop);
+  }).observe(cv);
+  // El tema que va pasando por el centro se enciende y el polvo toma su forma
+  function follow() {
+    var line = innerHeight * (innerWidth < 900 ? .72 : .52), best = 0, far = 1e9;
+    topics.forEach(function (el, n) { var r = el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - line); if (d < far) { far = d; best = n; } });
+    if (best !== now) pick(best);
+  }
+  addEventListener('scroll', follow, { passive: true }); follow();
   cv.addEventListener('pointermove', function (ev) {
     var r = cv.getBoundingClientRect(), m = Math.min(r.width, r.height);
     mouse.x = (ev.clientX - r.left - r.width / 2) / m; mouse.y = (ev.clientY - r.top - r.height / 2) / m;
