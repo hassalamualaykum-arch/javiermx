@@ -31,43 +31,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         : 'Usuario o contraseña incorrectos.', 'err');
     redirect(url('admin/login.php'));
 }
+require_once __DIR__ . '/../partials/format.php';
 ?><!doctype html>
-<html lang="es">
+<html lang="es" class="js">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Entrar · Panel javiermx</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="<?= e(url('favicon.ico')) ?>" sizes="48x48">
+<link rel="icon" href="<?= e(url('favicon.svg')) ?>" type="image/svg+xml">
+<meta name="theme-color" content="#E3E5E7">
 <style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070A12;color:#EEF1F7;font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-body::before{content:'';position:fixed;inset:-6%;z-index:-1;pointer-events:none;filter:blur(36px);
-  background:radial-gradient(40% 44% at 22% 26%,rgba(124,131,255,.38),transparent 72%),radial-gradient(36% 40% at 80% 34%,rgba(56,214,245,.22),transparent 72%),radial-gradient(40% 40% at 60% 88%,rgba(95,227,161,.2),transparent 72%)}
-.box{width:360px;max-width:90vw;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:34px;
-  box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 30px 80px -20px rgba(0,0,0,.7);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
-.brand{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:500;margin-bottom:6px}
-.brand b{color:#5FE3A1;font-weight:500}
-.sub{color:#9AA4B8;font-size:14px;margin-bottom:22px}
-label{display:block;font-size:13px;font-weight:500;color:#9AA4B8;margin:14px 0 7px}
-input{width:100%;box-sizing:border-box;background:rgba(4,7,14,.5);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:11px 13px;color:#EEF1F7;font-size:15px;outline:none;font-family:inherit;transition:border-color .15s,box-shadow .15s}
-input:focus{border-color:rgba(95,227,161,.7);box-shadow:0 0 0 4px rgba(95,227,161,.14)}
-button{width:100%;margin-top:24px;background:linear-gradient(135deg,#5FE3A1,#4BDCCB);color:#04140C;border:none;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 8px 24px -8px rgba(95,227,161,.7)}
-button:focus-visible{outline:2px solid #5FE3A1;outline-offset:3px}
-.err{color:#F87171;font-size:13px;margin-top:14px}
+@font-face{font-family:'Host Grotesk';src:url('<?= e(url('assets/fonts/host-grotesk.woff2')) ?>') format('woff2');font-weight:300 800;font-display:swap}
+@font-face{font-family:'Doto';src:url('<?= e(url('assets/fonts/doto.woff2')) ?>') format('woff2');font-weight:100 900;font-display:swap}
+<?php readfile(__DIR__ . '/../assets/site.css'); /* mismos colores, letras y vidrio que el sitio */ ?>
+body::after{background-image:url('<?= e(asset('grain.png')) ?>')}
+.scene::after,.slab::after{background-image:url('<?= e(asset('film.png')) ?>')}
+@view-transition{navigation:none}
+/* Acceso: el retrato a pantalla completa y el formulario sobre el vidrio */
+.viewer{min-height:100vh;min-height:100dvh;margin:0;box-shadow:none}
+.gate{width:min(440px,42%);margin-left:clamp(32px,8vw,130px);padding:48px 0}
+.gate .brand{display:inline-block;padding:0;font-size:clamp(46px,5.4vw,74px)}
+.gate .sub{margin:10px 0 34px;color:var(--soft)}
+.gate label{display:block;margin:0 0 8px;font:900 21px/1.1 var(--dots);letter-spacing:-.02em;-webkit-text-stroke:.45px currentColor}
+.gate .btn{width:100%;margin-top:6px}
+.gate .back{margin:26px 0 0;font-size:17px}
+.gate .notice{color:var(--ink)}
+@media (max-width:820px){
+  .viewer{min-height:0} .scene,.dust{height:min(64vw,440px)} .slab{height:min(64vw,440px)}
+  .gate{width:auto;margin:0;padding:30px 22px 40px}
+}
 </style>
 </head>
 <body>
-<div class="box">
-<div class="brand mono">javier<b>mx</b>_</div>
-<div class="sub">Panel de administración</div>
-<?php foreach (take_flashes() as $f): ?><div class="err"><?= e($f['msg']) ?></div><?php endforeach; ?>
+<main>
+<div class="viewer">
+<div class="scene"><img class="on" src="<?= e(asset('javier-1.webp')) ?>" data-face="javier-1.webp" alt="" width="2000" height="1250"></div>
+<div class="slab" aria-hidden="true"></div>
+<canvas class="dust" aria-hidden="true"></canvas>
+<!-- art.js forma con el polvo la figura de este tema: 1 = escudo -->
+<div class="topic" data-shape="1" data-face="javier-1.webp" hidden><button type="button" tabindex="-1"></button></div>
+<div class="gate">
+<h1 class="brand">javiermx</h1>
+<p class="sub">Panel de administración</p>
+<?php foreach (take_flashes() as $f): ?>
+<p class="notice <?= e($f['type']) ?>" role="alert"><?= e($f['msg']) ?></p>
+<?php endforeach; ?>
 <form method="post">
 <?= csrf_field() ?>
 <label for="u">Usuario</label>
-<input id="u" name="username" autocomplete="username" required autofocus>
+<input class="input" id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
 <label for="p">Contraseña</label>
-<input id="p" name="password" type="password" autocomplete="current-password" required>
-<button type="submit">Entrar</button>
+<input class="input" id="p" name="password" type="password" autocomplete="current-password" required>
+<button type="submit" class="btn">Entrar</button>
 </form>
+<p class="back"><a class="link" href="<?= e(url('')) ?>">Volver al sitio</a></p>
 </div>
+</div>
+</main>
+<script src="<?= e(asset('art.js')) ?>" defer></script>
 </body>
 </html>
