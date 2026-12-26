@@ -11,8 +11,8 @@ function gate_head(string $title): void { ?><!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#E3E5E7">
-<link rel="icon" href="<?= e(url('favicon.ico')) ?>" sizes="48x48">
-<link rel="icon" href="<?= e(url('favicon.svg')) ?>" type="image/svg+xml">
+<link rel="icon" href="<?= e(url('favicon.ico?v=2')) ?>" sizes="48x48">
+<link rel="icon" href="<?= e(url('favicon.svg?v=2')) ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= e(asset('admin.css')) ?>">
 </head>
 <body class="gate-page">

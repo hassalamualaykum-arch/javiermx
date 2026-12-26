@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     header('Content-Type: application/json; charset=utf-8');
     $out = function (array $a) { exit(json_encode($a, JSON_UNESCAPED_UNICODE)); };
+    $phone = agent_name($_SERVER['HTTP_USER_AGENT'] ?? '');
     $do = $_POST['do'] ?? ''; $token = (string) ($_POST['token'] ?? '');
 
     // ── Lo pide el login: un QR nuevo, atado a esta sesión
@@ -42,17 +43,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $l = link_find('login', $token);
         if (!$l) $out(['error' => 'Este código ya venció. Pide otro en la computadora.']);
         if ((int) ($_POST['num'] ?? 0) !== (int) $l['num']) {
-            link_move((int) $l['id'], 'pending', 'denied');
+            if (link_move((int) $l['id'], 'pending', 'denied')) qr_note((int) $l['id'], "Número equivocado, $phone", client_ip());
             $out(['error' => 'Ese no era el número. Cancelé la entrada por seguridad: pide otro código.']);
         }
         $dev = assertion_device($_POST, $l['challenge']);
-        if (!$dev) $out(['error' => 'Este celular no está dado de alta. Entra con tu contraseña y agrégalo en Dispositivos.']);
+        if (!$dev) {
+            if (link_move((int) $l['id'], 'pending', 'denied')) qr_note((int) $l['id'], "Celular desconocido, $phone", client_ip());
+            $out(['error' => 'Este celular no está dado de alta. Entra con tu contraseña y agrégalo en Dispositivos.']);
+        }
         if (!link_move((int) $l['id'], 'pending', 'ok', (int) $dev['user_id'])) $out(['error' => 'Este código ya se usó.']);
+        qr_forget((int) $l['id']);
         db()->prepare('UPDATE admin_devices SET last_used = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $dev['id']]);
         $out(['ok' => true]);
     }
     if ($do === 'rechazar') {
-        if ($l = link_find('login', $token)) link_move((int) $l['id'], 'pending', 'denied');
+        // Aquí interesa quién abrió el login, no el celular que lo rechazó
+        if (($l = link_find('login', $token)) && link_move((int) $l['id'], 'pending', 'denied')) qr_note((int) $l['id'], 'Rechazado con «No soy yo», pedido desde ' . agent_name($l['agent']), $l['ip']);
         $out(['ok' => true]);
     }
     // ── Alta: el celular entrega su llave pública
@@ -82,6 +88,7 @@ require __DIR__ . '/_gate.php';
 $alta = isset($_GET['a']); $token = (string) ($_GET['a'] ?? $_GET['c'] ?? '');
 $l = $token === '' ? null : link_find($alta ? 'alta' : 'login', $token);
 $data = ['csrf' => csrf_token(), 'token' => $token, 'rp' => rp_id(), 'challenge' => $l['challenge'] ?? ''];
+if ($l && !$alta) qr_note((int) $l['id'], 'Escaneó el código y no entró, ' . agent_name($_SERVER['HTTP_USER_AGENT'] ?? ''), client_ip());
 if ($l && $alta) {
     $st = db()->prepare('SELECT username FROM admin_users WHERE id = ?'); $st->execute([$l['user_id']]);
     $data += ['user' => (string) $st->fetchColumn(), 'handle' => b64u(hash('sha256', 'javiermx-admin-' . $l['user_id'], true)),

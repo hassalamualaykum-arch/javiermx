@@ -59,7 +59,7 @@
       if (!can) return; msg.hidden = true; lock(true);
       sign(info.rp, info.challenge).then(function (s) { s['do'] = 'aprobar'; s.token = info.token; s.num = b.dataset.num; return post(info.csrf, s); })
         .then(function (r) { if (r.ok) done('Listo', 'Tu panel se está abriendo en la computadora. Ya puedes cerrar esta página.'); else say(r.error); })
-        .catch(function (e) { say(why(e)); lock(false); });
+        .catch(function (e) { say(e && e.name === 'NotAllowedError' ? 'No se confirmó la huella. Si este celular no está dado de alta, no puede abrir el panel.' : why(e)); lock(false); });
     }); });
     if (no) no.addEventListener('click', function () { lock(true); post(info.csrf, { 'do': 'rechazar', token: info.token }).then(function () { done('Entrada cancelada', 'Nadie entró a tu panel.'); }); });
   }

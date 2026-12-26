@@ -74,8 +74,13 @@ $fails = with_table(LOGIN_ATTEMPTS_TABLE_SQL, function () {
     $n24 = (int) $n->fetchColumn();
     $n->execute([date('Y-m-d H:i:s', strtotime('-7 days'))]);
     $n7 = (int) $n->fetchColumn();
-    $last = db()->query('SELECT ip, username, success, created_at FROM login_attempts ORDER BY id DESC LIMIT 15')->fetchAll();
-    return ['24h' => $n24, '7d' => $n7, 'last' => $last];
+    $q = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE success = 2 AND created_at > ?');
+    $q->execute([date('Y-m-d H:i:s', strtotime('-24 hours'))]);
+    $q24 = (int) $q->fetchColumn();
+    $q->execute([date('Y-m-d H:i:s', strtotime('-7 days'))]);
+    $q7 = (int) $q->fetchColumn();
+    $last = db()->query('SELECT ip, username, success, created_at FROM login_attempts ORDER BY id DESC LIMIT 20')->fetchAll();
+    return ['24h' => $n24, '7d' => $n7, 'q24' => $q24, 'q7' => $q7, 'last' => $last];
 });
 
 // Escala del eje Y: número "redondo" (1, 2, 5 × 10ⁿ) por encima del máximo.
@@ -100,7 +105,8 @@ admin_head('Estadísticas');
   <div class="card tile"><div class="k">Hoy</div><div class="n"><?= $days[$today]['v'] ?></div><div class="s"><?= $days[$today]['pv'] ?> páginas vistas</div></div>
   <div class="card tile"><div class="k">Últimos 7 días</div><div class="n"><?= $sum(7, 'v') ?></div><div class="s"><?= $sum(7, 'pv') ?> páginas vistas</div></div>
   <div class="card tile"><div class="k">Últimos 30 días</div><div class="n"><?= $sum(30, 'v') ?></div><div class="s"><?= $sum(30, 'pv') ?> páginas vistas</div></div>
-  <div class="card tile"><div class="k">Entradas fallidas, 24 h</div><div class="n" style="<?= $fails['24h'] ? 'color:var(--err)' : '' ?>"><?= $fails['24h'] ?></div><div class="s"><?= $fails['7d'] ?> en 7 días</div></div>
+  <div class="card tile"><div class="k">Claves fallidas, 24 h</div><div class="n" style="<?= $fails['24h'] ? 'color:var(--err)' : '' ?>"><?= $fails['24h'] ?></div><div class="s"><?= $fails['7d'] ?> en 7 días</div></div>
+  <div class="card tile"><div class="k">QR rechazados, 24 h</div><div class="n" style="<?= $fails['q24'] ? 'color:var(--err)' : '' ?>"><?= $fails['q24'] ?></div><div class="s"><?= $fails['q7'] ?> en 7 días</div></div>
 </div>
 
 <div class="card screen" style="margin-top:14px">
@@ -173,15 +179,15 @@ admin_head('Estadísticas');
 
 <h2 class="sec">Seguridad: últimas entradas</h2>
 <div class="card">
-  <div class="muted" style="margin-bottom:6px">Tras <?= LOGIN_MAX_FAILS ?> contraseñas incorrectas desde la misma IP, esa IP queda bloqueada <?= LOGIN_WINDOW_MIN ?> minutos. Tu IP ahora: <span class="mono"><?= e(client_ip()) ?></span></div>
+  <div class="muted" style="margin-bottom:6px">Tras <?= LOGIN_MAX_FAILS ?> contraseñas incorrectas desde la misma IP, esa IP queda bloqueada <?= LOGIN_WINDOW_MIN ?> minutos. Tu IP ahora: <span class="mono"><?= e(client_ip()) ?></span>. Si escaneas un código y no terminas, también aparece aquí.</div>
   <table>
-    <tr><th>Fecha</th><th>IP</th><th>Usuario probado</th><th>Resultado</th></tr>
+    <tr><th>Fecha</th><th>IP</th><th>Intento</th><th>Resultado</th></tr>
     <?php foreach ($fails['last'] as $a): ?>
     <tr>
       <td class="mono"><?= e(date('Y-m-d H:i', strtotime($a['created_at']))) ?></td>
       <td class="mono"><?= e($a['ip']) ?></td>
       <td><?= e($a['username']) ?></td>
-      <td><?= $a['success'] ? '<span class="pill-ok">✓ Correcto</span>' : '<span class="pill-err">✗ Fallido</span>' ?></td>
+      <td><?= [0 => '<span class="pill-err">✗ Contraseña</span>', 1 => '<span class="pill-ok">✓ Entró</span>', 2 => '<span class="pill-err">✗ Código QR</span>'][(int) $a['success']] ?? '' ?></td>
     </tr>
     <?php endforeach; ?>
     <?php if (!$fails['last']): ?><tr><td colspan="4" class="muted">Sin intentos registrados todavía.</td></tr><?php endif; ?>

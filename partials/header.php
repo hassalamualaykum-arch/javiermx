@@ -55,9 +55,9 @@ $menu = [
 <meta name="twitter:title" content="<?= e($meta_title) ?>">
 <meta name="twitter:description" content="<?= e($meta_desc) ?>">
 <meta name="google-site-verification" content="O6NqFELxwcIkl7ryo9Wbw0rE-6LiETVcy3yAKBpg-Ps">
-<link rel="icon" href="<?= e(url('favicon.ico')) ?>" sizes="48x48">
-<link rel="icon" href="<?= e(url('favicon.svg')) ?>" type="image/svg+xml">
-<link rel="apple-touch-icon" href="<?= e(url('apple-touch-icon.png')) ?>">
+<link rel="icon" href="<?= e(url('favicon.ico?v=2')) ?>" sizes="48x48">
+<link rel="icon" href="<?= e(url('favicon.svg?v=2')) ?>" type="image/svg+xml">
+<link rel="apple-touch-icon" href="<?= e(url('apple-touch-icon.png?v=2')) ?>">
 <link rel="manifest" href="<?= e(url('site.webmanifest')) ?>">
 <meta name="theme-color" content="#E3E5E7">
 <?php if ($json_ld): ?><script type="application/ld+json"><?= json_encode($json_ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
