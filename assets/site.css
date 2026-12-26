@@ -164,12 +164,12 @@ body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .strip{position:relative;display:flex;gap:8px;height:clamp(440px,46vw,560px);margin-top:40px}
 .slice{position:relative;flex:1 1 0;min-width:0;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--groove);cursor:pointer;transition:flex-grow .55s cubic-bezier(.2,.8,.2,1)}
 .slice.on{flex-grow:6;cursor:default}
-.slice img{position:absolute;left:50%;top:0;width:clamp(330px,42vw,500px);max-width:none;height:100%;object-fit:cover;transform:translateX(-50%) scale(1.12);filter:grayscale(1) contrast(1.05) blur(11px);transition:filter .55s,transform .55s}
+.slice img{position:absolute;left:50%;top:0;width:clamp(330px,42vw,500px);width:round(clamp(330px,42vw,500px),2px);max-width:none;height:100%;object-fit:cover;transform:translateX(-50%) scale(1.12);filter:grayscale(1) contrast(1.05) blur(11px);transition:filter .55s,transform .55s}
 .slice:hover img{filter:grayscale(1) contrast(1.05) blur(6px)}
-.slice.on img{transform:translateX(-50%);filter:grayscale(1) contrast(1.08)}
-/* El mismo grano de película que los retratos */
+.slice.on img{transform:translateX(-50%);filter:grayscale(1) contrast(1.12)}
+/* Grano de puntos definidos (sin suavizar), más ligero que el de los retratos: estas fotos tienen detalles pequeños */
 .slice{isolation:isolate}
-.slice::after{content:'';position:absolute;inset:0;background-size:230px;mix-blend-mode:overlay;opacity:.52;pointer-events:none}
+.slice::after{content:'';position:absolute;inset:0;background-size:256px;image-rendering:pixelated;mix-blend-mode:overlay;opacity:.5;pointer-events:none}
 .slice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .slice:focus-visible{outline-offset:2px;border-radius:16px}
 .strip-cap{margin:20px 0 0;min-height:1.6em;color:var(--soft)}
