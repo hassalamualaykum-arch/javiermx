@@ -105,7 +105,6 @@
       slices.forEach(function (x) { x.classList.toggle('on', x === s); x.setAttribute('aria-pressed', x === s); });
       cap.querySelector('strong').textContent = s.querySelector('span').textContent;
       cap.querySelector('span').textContent = s.dataset.note;
-      if (!small.matches && window.develop) setTimeout(function () { if (s.classList.contains('on')) develop(s.querySelector('img'), s); }, 330);
     };
     var center = function (s, smooth) {
       strip.scrollTo({ left: s.offsetLeft - (strip.clientWidth - s.offsetWidth) / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
