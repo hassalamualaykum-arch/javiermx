@@ -62,11 +62,12 @@ $menu = [
 <?php if ($json_ld): ?><script type="application/ld+json"><?= json_encode($json_ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <?php endif; ?>
 <link rel="preload" href="<?= e(url('assets/fonts/host-grotesk.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<?= e(url('assets/fonts/doto.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className = 'js';</script>
 <style>
 <?php foreach ([['host-grotesk.woff2', 'Host Grotesk', '300 800', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'],
                 ['host-grotesk-ext.woff2', 'Host Grotesk', '300 800', 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0'],
-                ['doto.woff2', 'Doto', '100 900', 'U+0020-007E'],
+                ['doto.woff2', 'Doto', '100 900', 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC'],
                 ['jetbrains-mono.woff2', 'JetBrains Mono', '100 800', 'U+0000-00FF,U+2000-206F']] as [$f, $fam, $w, $r]): ?>
 @font-face{font-family:'<?= $fam ?>';src:url('<?= e(url('assets/fonts/' . $f)) ?>') format('woff2');font-weight:<?= $w ?>;font-display:swap;unicode-range:<?= $r ?>}
 <?php endforeach; ?>
@@ -77,8 +78,8 @@ body::after{background-image:url('<?= e(asset('grain.png')) ?>')}
 </head>
 <body>
 <a class="skip" href="#top">Skip to content</a>
-<header class="nav">
-<div class="wrap nav-in">
+<header class="nav wrap">
+<div class="nav-in">
 <a href="<?= e(url('')) ?>" class="brand">javiermx</a>
 <nav class="menu" aria-label="Main">
 <?php foreach ($menu as [$href, $label, $on]): ?>

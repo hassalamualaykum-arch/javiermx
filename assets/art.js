@@ -1,31 +1,86 @@
-/* Arte de la portada: parallax de las formas (GSAP + ScrollTrigger) y polvo que se ordena en figuras. */
+/* Arte del sitio: corrientes de polvo detrás del vidrio y polvo que se ordena en figuras. */
 (function () {
   'use strict';
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ── Parallax: cada forma tiene su profundidad; sigue al mouse y sube distinto al bajar la página ── */
   if (!still && window.gsap && window.ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
-    var movers = [];
-    gsap.utils.toArray('.forms').forEach(function (box) {
-      gsap.utils.toArray('i', box).forEach(function (el) {
-        gsap.fromTo(el, { y: box.closest('.contact') ? -el.dataset.rise * .6 : 0 }, {
-          y: Number(el.dataset.rise), ease: 'none',
-          scrollTrigger: { trigger: box.parentNode, start: box.closest('.contact') ? 'top bottom' : 'top top', end: box.closest('.contact') ? 'bottom bottom' : '+=900', scrub: .8 }
-        });
-        movers.push({ d: Number(el.dataset.depth), x: gsap.quickTo(el, 'xPercent', { duration: 1.1, ease: 'power3.out' }) });
-      });
-    });
-    if (matchMedia('(hover: hover)').matches) {
-      addEventListener('pointermove', function (ev) {
-        var k = ev.clientX / innerWidth - .5;
-        movers.forEach(function (m) { m.x(-k * m.d); });
-      }, { passive: true });
-    }
     gsap.utils.toArray('.work-img img').forEach(function (img) {
       gsap.fromTo(img, { scale: 1.1, yPercent: -4 }, { yPercent: 4, ease: 'none', scrollTrigger: { trigger: img, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
   }
+
+  // Granos ya desenfocados en 5 niveles: lejos del foco se ven borrosos, como en una foto
+  var signal = getComputedStyle(document.documentElement).getPropertyValue('--signal').trim() || '#FFB31A';
+  function sprites(color) {
+    return [0, 1, 2, 3, 4].map(function (b) {
+      var c = document.createElement('canvas'), g; c.width = c.height = 64; g = c.getContext('2d');
+      var r = g.createRadialGradient(32, 32, 0, 32, 32, 32), solid = .82 - b * .19;
+      r.addColorStop(0, color); r.addColorStop(Math.max(solid, .04), color); r.addColorStop(1, 'transparent');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+    });
+  }
+
+  /* ── Corriente de polvo: una cinta que ondula, pasa detrás del vidrio y se aparta del mouse ── */
+  document.querySelectorAll('.drift').forEach(function (cv) {
+    var g = cv.getContext('2d'), dark = cv.dataset.tone === 'dark', box = cv.parentNode, W = 0, H = 0, dpr = 1;
+    var base = sprites(dark ? '#F1F3F2' : '#14171A'), amber = sprites(signal), white = sprites(dark ? '#8B949B' : '#FFFFFF');
+    var small = innerWidth < 760, n = small ? 800 : dark ? 1200 : 2100, dots = [], i;
+    function bell() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2; } // más granos al centro de la cinta
+    for (i = 0; i < n; i++) {
+      var c = Math.random();
+      dots.push({ u: Math.random(), v: bell(), w: bell(), s: .55 + Math.pow(Math.random(), 4) * 2.6, q: .6 + Math.random() * .8, ox: 0, oy: 0,
+        set: c < .16 ? amber : c < .34 ? white : base });
+    }
+    var edge = small && cv.dataset.typing === undefined ? .68 : small ? .3 : cv.dataset.typing === undefined ? .56 : .47;
+    var t = Math.random() * 20, mx = -999, my = -999, energy = 0, shift = 0;
+    function resize() {
+      var r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.25);
+      W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
+    }
+    function frame() {
+      t += .006 + energy * .012; energy *= .965;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      for (var i = 0; i < n; i++) {
+        var d = dots[i];
+        d.u += (.00022 + energy * .0008) * d.q; if (d.u > 1) d.u -= 1;
+        var u = d.u, a = u * 5.2 - t * .55, twist = Math.sin(u * 3.4 + t * .4);
+        var wide = H * (.13 + .15 * Math.abs(Math.cos(u * 2.6 + t * .28)));
+        var x = W * (1.08 - u * 1.16) + Math.cos(a) * W * .035 + d.w * 26;
+        var y = H * .5 + Math.sin(a) * H * .2 + Math.sin(a * 2.1 + 1) * H * .05 + d.v * wide * (.35 + Math.abs(twist)) + shift * (.4 + d.q * .6);
+        var z = Math.cos(a + d.v * 2.4) * .7 + d.w * .8;
+        var dx = x + d.ox - mx, dy = y + d.oy - my, q = dx * dx + dy * dy;
+        if (q < 12100) { var k = (1 - q / 12100) * 5 / (Math.sqrt(q) + 6); d.ox += dx * k; d.oy += dy * k; }
+        d.ox *= .94; d.oy *= .94;
+        var blur = Math.min(4, Math.abs(z) * 4.2 | 0), rad = d.s * (1 + z * .3) * (1 + blur * .8) * (small ? .85 : 1);
+        // Se disuelve hacia el texto (izquierda) y en las orillas
+        var fade = dark ? 1 : Math.max(0, Math.min(1, (x / W - edge) / .16));
+        fade *= Math.min(1, u * 9, (1 - u) * 9);
+        if (fade <= .02) continue;
+        g.globalAlpha = fade * (.95 - blur * .19) * (dark ? .62 : 1);
+        g.drawImage(d.set[blur], x + d.ox - rad, y + d.oy - rad, rad * 2, rad * 2);
+      }
+    }
+    resize();
+    if (still) { frame(); addEventListener('resize', function () { resize(); frame(); }); return; }
+    addEventListener('resize', resize);
+    var raf = 0;
+    // Si la computadora va justa, dibuja menos granos en vez de trabarse
+    var before = 0, slow = 0;
+    function loop(ts) {
+      if (before && ts - before > 26) { if (++slow > 24 && n > 500) { n = n * .7 | 0; slow = 0; } } else if (slow) slow -= .5;
+      before = ts; frame(); raf = requestAnimationFrame(loop);
+    }
+    new IntersectionObserver(function (en) {
+      cancelAnimationFrame(raf); before = 0; if (en[en.length - 1].isIntersecting) raf = requestAnimationFrame(loop);
+    }).observe(cv);
+    addEventListener('pointermove', function (ev) { var r = cv.getBoundingClientRect(); mx = ev.clientX - r.left; my = ev.clientY - r.top; }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', function () { mx = my = -999; });
+    // Parallax: al bajar la página, los granos cercanos se quedan atrás
+    addEventListener('scroll', function () { var r = cv.getBoundingClientRect(); shift = dark ? 0 : Math.max(-H, Math.min(H, (cv.dataset.typing === undefined ? -r.top + cv.offsetTop : innerHeight / 2 - r.top - H / 2))) * .22; }, { passive: true });
+    // En el formulario, escribir agita el polvo
+    if (cv.dataset.typing !== undefined) box.addEventListener('input', function () { energy = Math.min(1, energy + .22); });
+  });
 
   /* ── Polvo ── */
   var cv = document.querySelector('.dust'), topics = [].slice.call(document.querySelectorAll('.topic'));
@@ -58,16 +113,6 @@
     dots.push({ x: (Math.random() - .5) * 1.3, y: (Math.random() - .5) * 1.3, z: (Math.random() - .5) * 1.2, vx: 0, vy: 0, vz: 0, free: free,
       fx: (Math.random() - .5) * 1.25, fy: (Math.random() - .5) * 1.15, fz: (Math.random() - .5) * 1.3,
       s: .7 + Math.pow(Math.random(), 3) * 1.7, k: .012 + Math.random() * .02, p: Math.random() * 6.28, lit: Math.random() < .07 });
-  }
-  // Granos ya desenfocados en 5 niveles: lejos del foco se ven borrosos, como en una foto
-  var signal = getComputedStyle(document.documentElement).getPropertyValue('--signal').trim() || '#FFB31A';
-  function sprites(color) {
-    return [0, 1, 2, 3, 4].map(function (b) {
-      var c = document.createElement('canvas'), g; c.width = c.height = 64; g = c.getContext('2d');
-      var r = g.createRadialGradient(32, 32, 0, 32, 32, 32), solid = .82 - b * .19;
-      r.addColorStop(0, color); r.addColorStop(Math.max(solid, .04), color); r.addColorStop(1, 'transparent');
-      g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
-    });
   }
   var ink = sprites('#14171A'), amber = sprites(signal);
 

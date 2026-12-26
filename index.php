@@ -79,7 +79,7 @@ require __DIR__ . '/partials/header.php';
 <main id="top">
 
 <section class="intro wrap">
-<div class="forms" aria-hidden="true"><i class="ball" data-depth="34" data-rise="-150"></i><i class="rod" data-depth="16" data-rise="-60"></i><i class="bead" data-depth="70" data-rise="-300"></i></div>
+<canvas class="drift" aria-hidden="true"></canvas>
 <h1><?= e(setting('hero_heading')) ?></h1>
 <p class="lamp"><?= e(setting('location_line')) ?></p>
 </section>
@@ -174,7 +174,7 @@ require __DIR__ . '/partials/header.php';
 <?php endif; ?>
 
 <section class="section wrap contact" id="contact">
-<div class="forms" aria-hidden="true"><i class="ball" data-depth="30" data-rise="-120"></i><i class="bead" data-depth="60" data-rise="-220"></i></div>
+<canvas class="drift" data-typing aria-hidden="true"></canvas>
 <div>
 <h2>Wherever you are, let's talk.</h2>
 <p>I work across time zones and I'm open to projects, collaborations and the occasional contract. Email is the fastest way to reach me.</p>
@@ -202,5 +202,4 @@ require __DIR__ . '/partials/header.php';
 <script src="<?= e(asset('vendor/Draggable.min.js')) ?>" defer></script>
 <script src="<?= e(asset('vendor/ScrollTrigger.min.js')) ?>" defer></script>
 <script src="<?= e(asset('home.js')) ?>" defer></script>
-<script src="<?= e(asset('art.js')) ?>" defer></script>
 <?php require __DIR__ . '/partials/footer.php'; ?>
