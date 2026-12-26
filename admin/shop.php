@@ -354,25 +354,6 @@ $hasJson = is_file($privateDir . 'products.json');
 
 admin_head('Tienda');
 ?>
-<style>
-.shop-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.shop-head h1{margin:0}
-.scroll{overflow-x:auto}
-.small{font-size:12.5px;color:var(--muted)}
-.badge{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
-.badge.dig{color:var(--accent)} .badge.phys{color:#FBBF77;border-color:#7a5320} .badge.off{color:var(--muted)} .badge.bad{color:var(--err);border-color:var(--err)}
-.ok{color:var(--accent)} .warn{color:#FBBF77}
-.mini{font-size:12.5px;padding:6px 12px;white-space:nowrap}
-.inline{display:inline}
-.help{border:1px dashed var(--accent);border-radius:10px;padding:14px 16px;color:var(--muted);font-size:13.5px;line-height:1.6;margin-bottom:6px}
-.help b,.help strong{color:var(--text)}
-.copyrow{display:flex;gap:8px}
-.copyrow .in{font-family:var(--f-mono);font-size:13px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-h2.sec{font-size:16px;margin:26px 0 10px}
-.check{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:14px}
-.preview{width:160px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--surface2)}
-</style>
 
 <?php if ($mode === 'list'): ?>
 
@@ -451,7 +432,7 @@ Todavía estás usando el catálogo antiguo (<span class="mono">products.php</sp
 <input type="hidden" name="key" value="<?= e($formKey) ?>">
 
 <div class="card">
-<div style="font-weight:600;margin-bottom:10px">1 · Datos de Stripe</div>
+<div class="t">1. Datos de Stripe</div>
 <div class="help">
 <b>En Stripe</b> (modo prueba o real): crea el producto con precio <b>One-off</b> y copia su ID (<span class="mono">prod_…</span>).
 Luego crea el <b>Payment Link</b>
@@ -483,7 +464,7 @@ Después pega aquí el ID y el enlace.
 </div>
 </div>
 
-<h2 class="sec">2 · Lo que se ve en la tienda</h2>
+<h2 class="sec">2. Lo que se ve en la tienda</h2>
 <div class="card">
 <div class="row">
 <div>
@@ -527,7 +508,7 @@ Después pega aquí el ID y el enlace.
 <label class="check"><input type="checkbox" name="active" value="1"<?= $f['active'] ? ' checked' : '' ?>> Visible en la tienda</label>
 </div>
 
-<h2 class="sec">3 · Imagen</h2>
+<h2 class="sec">3. Imagen</h2>
 <div class="card">
 <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap">
 <?php if ($f['image'] !== ''): ?>
@@ -547,7 +528,7 @@ Después pega aquí el ID y el enlace.
 </div>
 
 <div data-only="digital">
-<h2 class="sec">4 · Archivo para descargar</h2>
+<h2 class="sec">4. Archivo para descargar</h2>
 <div class="card">
 <div class="row">
 <div>

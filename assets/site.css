@@ -328,8 +328,8 @@ textarea.input{resize:vertical}
 
 /* ── Pie: solo el nombre y lo necesario ── */
 .foot{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:20px 48px;margin-top:var(--gap);padding-bottom:clamp(28px,4vw,48px)}
-.wordmark{--x:-300px;--y:0px;font:900 clamp(60px,11vw,140px)/1.2 var(--dots);letter-spacing:-.07em;margin-left:-.04em;
-  background:radial-gradient(circle 130px at var(--x) var(--y),var(--signal) 0 45%,var(--ink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wordmark{--x:-300px;--y:0px;font:900 clamp(34px,5.5vw,70px)/1.2 var(--dots);letter-spacing:-.07em;margin-left:-.04em;
+  background:radial-gradient(circle 66px at var(--x) var(--y),var(--signal) 0 45%,var(--ink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .foot-end{padding-bottom:10px;color:var(--soft);font-size:16px}
 .foot-end p{margin:12px 0 0;text-align:right}
 .foot nav{display:flex;flex-wrap:wrap;gap:10px 28px;color:var(--ink);font:900 23px/1.1 var(--dots);letter-spacing:-.03em}

@@ -44,27 +44,27 @@ admin_head('Mensajes');
 <?php foreach ($messages as $m): ?>
 <tr style="<?= $m['is_read'] ? '' : 'font-weight:600;' ?>">
 <td class="mono muted" style="white-space:nowrap;"><?= e(date('d M, H:i', strtotime($m['created_at']))) ?></td>
-<td style="min-width:240px;"><?= e($m['name']) ?>
-<div class="mono" style="font-size:13px; overflow-wrap:anywhere;"><?= e($m['email']) ?></div>
-<div class="mono muted" style="font-size:12px;"><?= e($m['ip_address']) ?></div></td>
-<td style="min-width:200px;"><?= e(mb_strimwidth($m['message'], 0, 140, '…')) ?></td>
-<td style="width:1%;">
-<div style="display:grid; grid-template-columns:repeat(2, max-content); gap:6px; justify-content:end;">
+<td class="msg-who"><?= e($m['name']) ?>
+<div class="mono" style="overflow-wrap:anywhere;"><?= e($m['email']) ?></div>
+<div class="mono muted"><?= e($m['ip_address']) ?></div></td>
+<td class="msg-text"><?= e(mb_strimwidth($m['message'], 0, 140, '…')) ?></td>
+<td class="msg-act">
+<div>
 <form method="post">
 <?= csrf_field() ?><input type="hidden" name="do" value="toggle_read"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-<button class="btn ghost" style="padding:5px 10px; width:100%;"><?= $m['is_read'] ? 'Marcar no leído' : 'Marcar leído' ?></button>
+<button class="btn ghost mini" style="width:100%"><?= $m['is_read'] ? 'Marcar no leído' : 'Marcar leído' ?></button>
 </form>
 <form method="post" onsubmit="return confirm('¿Bloquear este email y borrar el mensaje?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="block"><input type="hidden" name="type" value="email"><input type="hidden" name="value" value="<?= e($m['email']) ?>"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-<button class="btn danger" style="padding:5px 10px; width:100%;">Bloquear email</button>
+<button class="btn danger mini" style="width:100%">Bloquear email</button>
 </form>
 <form method="post" onsubmit="return confirm('¿Bloquear esta IP y borrar el mensaje?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="block"><input type="hidden" name="type" value="ip"><input type="hidden" name="value" value="<?= e($m['ip_address']) ?>"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-<button class="btn danger" style="padding:5px 10px; width:100%;">Bloquear IP</button>
+<button class="btn danger mini" style="width:100%">Bloquear IP</button>
 </form>
 <form method="post" onsubmit="return confirm('¿Borrar este mensaje?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-<button class="btn danger" style="padding:5px 10px; width:100%;">Borrar</button>
+<button class="btn danger mini" style="width:100%">Borrar</button>
 </form>
 </div>
 </td>
@@ -103,10 +103,10 @@ admin_head('Mensajes');
 <td class="mono"><?= e($b['value']) ?></td>
 <td class="muted"><?= e($b['reason']) ?></td>
 <td class="mono muted"><?= e(date('d M, Y', strtotime($b['created_at']))) ?></td>
-<td style="text-align:right;">
+<td class="end">
 <form method="post" style="display:inline" onsubmit="return confirm('¿Quitar este bloqueo?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="unblock"><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
-<button class="btn ghost" style="padding:5px 12px;">Desbloquear</button>
+<button class="btn ghost" >Desbloquear</button>
 </form>
 </td>
 </tr>

@@ -65,11 +65,11 @@ admin_head('Etiquetas');
 <tr>
 <td><?= e($r['name']) ?></td>
 <td class="mono muted"><?= e($r['slug']) ?></td>
-<td style="text-align:right;">
+<td class="end">
 <a href="<?= e(url('admin/tags.php?action=form&id=' . $r['id'])) ?>">Editar</a>
 <form method="post" style="display:inline" onsubmit="return confirm('¿Eliminar esta etiqueta?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>">
-<button class="btn danger" style="padding:5px 12px;margin-left:8px;">Borrar</button>
+<button class="btn danger mini">Borrar</button>
 </form>
 </td>
 </tr>

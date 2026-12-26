@@ -98,11 +98,11 @@ admin_head('Currently');
 <td class="muted"><?= e($r['note']) ?></td>
 <td><?= $r['is_now'] ? '<span class="tag">NOW</span>' : '' ?></td>
 <td class="muted"><?= (int) $r['sort_order'] ?></td>
-<td style="text-align:right;">
+<td class="end">
 <a href="<?= e(url('admin/currently.php?action=form&id=' . $r['id'])) ?>">Editar</a>
 <form method="post" style="display:inline" onsubmit="return confirm('¿Eliminar?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>">
-<button class="btn danger" style="padding:5px 12px;margin-left:8px;">Borrar</button>
+<button class="btn danger mini">Borrar</button>
 </form>
 </td>
 </tr>

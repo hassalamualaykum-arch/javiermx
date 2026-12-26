@@ -93,30 +93,6 @@ $fmtDay = function (string $d, bool $long = false) {
 
 admin_head('Estadísticas');
 ?>
-<style>
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
-.tile .k{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
-.tile .n{font-size:34px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}
-.tile .s{font-size:13px;color:var(--muted);margin-top:2px}
-h2.sec{font-size:17px;margin:30px 0 12px}
-.chart{position:relative;height:220px;margin:8px 0 0 34px}
-.grid-line{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
-.grid-line span{position:absolute;left:-34px;top:-8px;width:28px;text-align:right;font-size:11px;color:var(--muted);font-family:var(--f-mono)}
-.bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
-.col{flex:1;height:100%;display:flex;align-items:flex-end;cursor:default;position:relative}
-.col .bar{width:100%;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,var(--cyan)));border-radius:5px 5px 0 0;min-height:0;box-shadow:0 0 18px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
-.col.zero .bar{height:2px!important;background:var(--line);border-radius:1px}
-.col:hover .bar{filter:brightness(1.15)}
-.col:hover::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.04);border-radius:4px;pointer-events:none}
-.xlabels{display:flex;gap:2px;margin:6px 0 0 34px}
-.xlabels span{flex:1;font-size:11px;color:var(--muted);text-align:center;white-space:nowrap;overflow:visible;font-family:var(--f-mono)}
-.tip{position:absolute;pointer-events:none;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.tip b{font-variant-numeric:tabular-nums}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.pill-ok{color:var(--accent)} .pill-err{color:var(--err)}
-details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px}
-</style>
 
 <h1 class="page">Estadísticas</h1>
 
@@ -124,19 +100,19 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px
   <div class="card tile"><div class="k">Hoy</div><div class="n"><?= $days[$today]['v'] ?></div><div class="s"><?= $days[$today]['pv'] ?> páginas vistas</div></div>
   <div class="card tile"><div class="k">Últimos 7 días</div><div class="n"><?= $sum(7, 'v') ?></div><div class="s"><?= $sum(7, 'pv') ?> páginas vistas</div></div>
   <div class="card tile"><div class="k">Últimos 30 días</div><div class="n"><?= $sum(30, 'v') ?></div><div class="s"><?= $sum(30, 'pv') ?> páginas vistas</div></div>
-  <div class="card tile"><div class="k">Logins fallidos · 24 h</div><div class="n" style="<?= $fails['24h'] ? 'color:var(--err)' : '' ?>"><?= $fails['24h'] ?></div><div class="s"><?= $fails['7d'] ?> en 7 días</div></div>
+  <div class="card tile"><div class="k">Entradas fallidas, 24 h</div><div class="n" style="<?= $fails['24h'] ? 'color:var(--err)' : '' ?>"><?= $fails['24h'] ?></div><div class="s"><?= $fails['7d'] ?> en 7 días</div></div>
 </div>
 
-<div class="card" style="margin-top:14px">
-  <div style="font-weight:600">Visitantes por día</div>
-  <div class="muted" style="font-size:13px;margin-top:2px">Últimos <?= STATS_DAYS ?> días · personas distintas cada día (sin bots ni tus propias visitas)</div>
+<div class="card screen" style="margin-top:14px">
+  <div class="t">Visitantes por día</div>
+  <div class="muted" style="margin-top:2px">Últimos <?= STATS_DAYS ?> días. Personas distintas cada día (sin bots ni tus propias visitas)</div>
   <div class="chart" id="chart">
     <?php foreach (array_reverse($ticks) as $t): ?>
     <div class="grid-line" style="top:<?= 100 - $t / $yMax * 100 ?>%"><span><?= (int) $t ?></span></div>
     <?php endforeach; ?>
     <div class="bars">
       <?php foreach ($days as $d => $r): ?>
-      <div class="col<?= $r['v'] ? '' : ' zero' ?>" data-day="<?= e($fmtDay($d, true)) ?>" data-v="<?= $r['v'] ?>" data-pv="<?= $r['pv'] ?>">
+      <div class="col<?= $r['v'] ? '' : ' zero' ?><?= $d === $today ? ' today' : '' ?>" data-day="<?= e($fmtDay($d, true)) ?>" data-v="<?= $r['v'] ?>" data-pv="<?= $r['pv'] ?>">
         <div class="bar" style="height:<?= round($r['v'] / $yMax * 100, 2) ?>%"></div>
       </div>
       <?php endforeach; ?>
@@ -160,7 +136,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px
 
 <div class="two" style="margin-top:14px">
   <div class="card">
-    <div style="font-weight:600;margin-bottom:6px">Posts más leídos · 30 días</div>
+    <div class="t">Posts más leídos, 30 días</div>
     <table>
       <tr><th>Post</th><th class="num">Visitantes</th><th class="num">Vistas</th></tr>
       <?php foreach ($topPosts as $p): ?>
@@ -170,7 +146,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px
     </table>
   </div>
   <div class="card">
-    <div style="font-weight:600;margin-bottom:6px">De dónde llegan · 30 días</div>
+    <div class="t">De dónde llegan, 30 días</div>
     <table>
       <tr><th>Origen</th><th class="num">Visitantes</th></tr>
       <?php foreach ($sources as $s): ?>
@@ -182,8 +158,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px
 </div>
 
 <div class="card" style="margin-top:14px">
-  <div style="font-weight:600">Demos (PWA) · 30 días</div>
-  <div class="muted" style="font-size:13px;margin:2px 0 6px">Cada día que alguien abre una demo cuenta como una visita. <b>Volvieron</b>: su celular ya la había abierto otro día. <b>Instalada</b>: la abrió como app desde su pantalla de inicio.</div>
+  <div class="t">Demos (PWA), 30 días</div>
+  <div class="muted" style="margin:2px 0 6px">Cada día que alguien abre una demo cuenta como una visita. <b>Volvieron</b>: su celular ya la había abierto otro día. <b>Instalada</b>: la abrió como app desde su pantalla de inicio.</div>
   <table>
     <tr><th>Demo</th><th class="num">Visitantes</th><th class="num">Aperturas</th><th class="num">Volvieron</th><th class="num">Instalada</th></tr>
     <?php foreach ($demos as $d): ?>
@@ -195,15 +171,15 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px
   </table>
 </div>
 
-<h2 class="sec">Seguridad · últimos intentos de login</h2>
+<h2 class="sec">Seguridad: últimas entradas</h2>
 <div class="card">
-  <div class="muted" style="font-size:13px;margin-bottom:6px">Tras <?= LOGIN_MAX_FAILS ?> contraseñas incorrectas desde la misma IP, esa IP queda bloqueada <?= LOGIN_WINDOW_MIN ?> minutos. Tu IP ahora: <span class="mono"><?= e(client_ip()) ?></span></div>
+  <div class="muted" style="margin-bottom:6px">Tras <?= LOGIN_MAX_FAILS ?> contraseñas incorrectas desde la misma IP, esa IP queda bloqueada <?= LOGIN_WINDOW_MIN ?> minutos. Tu IP ahora: <span class="mono"><?= e(client_ip()) ?></span></div>
   <table>
     <tr><th>Fecha</th><th>IP</th><th>Usuario probado</th><th>Resultado</th></tr>
     <?php foreach ($fails['last'] as $a): ?>
     <tr>
-      <td class="mono" style="font-size:12px"><?= e(date('Y-m-d H:i', strtotime($a['created_at']))) ?></td>
-      <td class="mono" style="font-size:12px"><?= e($a['ip']) ?></td>
+      <td class="mono"><?= e(date('Y-m-d H:i', strtotime($a['created_at']))) ?></td>
+      <td class="mono"><?= e($a['ip']) ?></td>
       <td><?= e($a['username']) ?></td>
       <td><?= $a['success'] ? '<span class="pill-ok">✓ Correcto</span>' : '<span class="pill-err">✗ Fallido</span>' ?></td>
     </tr>
@@ -220,7 +196,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:14px
       tip = document.createElement('div');
       tip.className = 'tip';
       var v = +col.dataset.v, pv = +col.dataset.pv;
-      tip.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:3px"></div>'
+      tip.innerHTML = '<div class="muted" style="margin-bottom:3px"></div>'
         + '<div><b>' + v + '</b> visitante' + (v === 1 ? '' : 's') + '</div>'
         + '<div class="muted"><b>' + pv + '</b> página' + (pv === 1 ? '' : 's') + ' vista' + (pv === 1 ? '' : 's') + '</div>';
       tip.firstChild.textContent = col.dataset.day;

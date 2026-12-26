@@ -21,18 +21,28 @@ $links = [
     'Categorías' => 'categories.php', 'Etiquetas' => 'tags.php',
 ];
 
+$today = $counts['Visitas hoy']; unset($counts['Visitas hoy']);
+$byDay = with_table(VISITS_TABLE_SQL, function () {
+    $st = db()->prepare('SELECT day, COUNT(DISTINCT visitor) AS v FROM visits WHERE day >= ? GROUP BY day');
+    $st->execute([date('Y-m-d', strtotime('-29 days'))]);
+    return $st->fetchAll(PDO::FETCH_KEY_PAIR);
+});
+$days = [];
+for ($i = 29; $i >= 0; $i--) { $d = date('Y-m-d', strtotime("-$i days")); $days[$d] = (int) ($byDay[$d] ?? 0); }
+$top = max(1, max($days));
+
 admin_head('Inicio');
 ?>
-<h1 class="page">Hola, <?= e(current_user()['username']) ?> 👋</h1>
-<div class="row">
-<?php foreach ($counts as $label => $n): ?>
-<a class="card" href="<?= e(url('admin/' . $links[$label])) ?>" style="text-decoration:none;color:inherit;min-width:150px;">
-<div class="muted mono" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;"><?= e($label) ?></div>
-<div style="font-size:34px;font-weight:600;margin-top:8px;"><?= $n ?></div>
+<h1 class="page">Hola, <?= e(current_user()['username']) ?></h1>
+<a class="card screen today-screen" href="<?= e(url('admin/stats.php')) ?>">
+<span><span class="big"><?= $today ?></span><span class="s"><?= $today === 1 ? 'visita hoy' : 'visitas hoy' ?></span></span>
+<span class="mini-bars" role="img" aria-label="Visitas de los últimos 30 días"><?php foreach ($days as $d => $v): ?><i<?= $d === date('Y-m-d') ? ' class="now"' : '' ?> style="height:<?= max(2, round($v / $top * 100)) ?>%"></i><?php endforeach; ?></span>
 </a>
+<div class="tiles">
+<?php foreach ($counts as $label => $n): ?>
+<a class="card tile" href="<?= e(url('admin/' . $links[$label])) ?>"><span class="n"><?= $n ?></span><span class="k"><?= e($label) ?></span></a>
 <?php endforeach; ?>
 </div>
-<div class="card" style="margin-top:22px;">
-<div class="muted" style="font-size:14px;">Consejo: crea primero tus <a href="<?= e(url('admin/categories.php')) ?>">categorías</a>, luego escribe tus <a href="<?= e(url('admin/posts.php')) ?>">posts</a>. Los textos del hero, el correo y las redes se editan en <a href="<?= e(url('admin/settings.php')) ?>">Ajustes</a>.</div>
-</div>
+<div class="actions"><a class="btn" href="<?= e(url('admin/posts.php?action=form')) ?>">Nuevo post</a><a class="btn ghost" href="<?= e(url('admin/messages.php')) ?>">Ver mensajes</a></div>
+<p class="muted">Para una nota nueva, elige primero la <a href="<?= e(url('admin/categories.php')) ?>">categoría</a>: ella decide si sale en Writing o en Blog. Los textos de la portada, el correo y las redes se cambian en <a href="<?= e(url('admin/settings.php')) ?>">Ajustes</a>.</p>
 <?php admin_foot(); ?>

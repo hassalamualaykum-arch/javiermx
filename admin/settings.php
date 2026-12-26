@@ -47,7 +47,7 @@ admin_head('Ajustes');
 <?= csrf_field() ?>
 <?php foreach ($fields as $key => [$label, $type]): $val = $s[$key] ?? setting_defaults()[$key] ?? ($key === 'signal_color' ? '#FFB31A' : ''); ?>
 <?php if ($type === 'section'): ?>
-<h2 style="font-size:17px;margin:34px 0 0;padding-top:20px;border-top:1px solid var(--line);"><?= e($label) ?></h2>
+<h2 style="font-size:27px;margin:38px 0 0;padding-top:26px;border-top:1px solid var(--line);"><?= e($label) ?></h2>
 <?php continue; endif; ?>
 <label class="f" for="<?= e($key) ?>"><?= e($label) ?></label>
 <?php if ($type === 'area'): ?>

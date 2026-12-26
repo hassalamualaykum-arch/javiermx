@@ -178,15 +178,15 @@ if ($action === 'form') {
 
     <label class="f" for="body">Contenido (acepta HTML)</label>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-      <select class="in" id="code-lang" style="width:auto;padding:7px 10px;font-size:13px">
+      <select class="in" id="code-lang" style="width:auto;padding:7px 10px;">
         <?php foreach (['php', 'python', 'java', 'javascript', 'bash', 'arduino', 'cpp', 'c', 'html', 'css', 'sql', 'json', 'text'] as $l): ?>
         <option value="<?= $l ?>"><?= $l ?></option>
         <?php endforeach; ?>
       </select>
-      <button type="button" class="btn ghost" id="code-insert" style="padding:7px 14px;font-size:13px">&lt;/&gt; Insertar código</button>
-      <span class="muted" style="font-size:12px">Pega el código entre las líneas <span class="mono">```</span> — se mostrará en caja con botón de copiar.</span>
+      <button type="button" class="btn ghost mini" id="code-insert">&lt;/&gt; Insertar código</button>
+      <span class="muted">Pega el código entre las líneas <span class="mono">```</span> — se mostrará en caja con botón de copiar.</span>
     </div>
-    <textarea class="in mono" id="body" name="body" rows="16" style="font-size:14px"><?= e($item['body']) ?></textarea>
+    <textarea class="in mono" id="body" name="body" rows="16"><?= e($item['body']) ?></textarea>
     <script>
     document.getElementById('code-insert').addEventListener('click', function () {
       var ta = document.getElementById('body');
@@ -216,7 +216,7 @@ if ($action === 'form') {
     <input class="in" id="demon" name="demo_note" maxlength="255" value="<?= e($item['demo_note'] ?? '') ?>" placeholder="Works on Android. iPhone: no vibration.">
     <div id="demo-prev" style="display:none;align-items:center;gap:14px;margin-top:12px">
       <div id="demo-qr" style="width:96px;height:96px;background:#fff;border-radius:10px;padding:6px"></div>
-      <span class="muted" style="font-size:13px">Así se verá el QR en el post.<br><a id="demo-open" href="#" target="_blank" rel="noopener">Abrir la demo ↗</a></span>
+      <span class="muted">Así se verá el QR en el post.<br><a id="demo-open" href="#" target="_blank" rel="noopener">Abrir la demo ↗</a></span>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     <script>
@@ -242,7 +242,7 @@ if ($action === 'form') {
     })();
     </script>
     <?php else: ?>
-    <p class="muted" style="font-size:13px">No se pudieron crear las columnas de la demo en la base de datos. En phpMyAdmin ejecuta:<br>
+    <p class="muted">No se pudieron crear las columnas de la demo en la base de datos. En phpMyAdmin ejecuta:<br>
     <span class="mono">ALTER TABLE posts ADD demo_url VARCHAR(500) NOT NULL DEFAULT '', ADD demo_note VARCHAR(255) NOT NULL DEFAULT '';</span></p>
     <?php endif; ?>
     </div>
@@ -282,13 +282,13 @@ admin_head('Posts');
 <td><?= e($r['title']) ?></td>
 <td class="muted"><?= e($r['cat_name'] ?? '—') ?></td>
 <td><?= $r['status'] === 'published' ? '<span class="tag">Publicado</span>' : '<span class="muted">Borrador</span>' ?></td>
-<td class="muted mono" style="font-size:12px"><?= e(date('Y-m-d', strtotime($r['created_at']))) ?></td>
-<td style="text-align:right;">
+<td class="muted mono"><?= e(date('Y-m-d', strtotime($r['created_at']))) ?></td>
+<td class="end">
 <a href="<?= e(url('post.php?slug=' . urlencode($r['slug']))) ?>" target="_blank">Ver</a>
 <a href="<?= e(url('admin/posts.php?action=form&id=' . $r['id'])) ?>" style="margin-left:10px">Editar</a>
 <form method="post" style="display:inline" onsubmit="return confirm('¿Eliminar este post?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>">
-<button class="btn danger" style="padding:5px 12px;margin-left:8px;">Borrar</button>
+<button class="btn danger mini">Borrar</button>
 </form>
 </td>
 </tr>

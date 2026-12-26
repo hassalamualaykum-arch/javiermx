@@ -79,11 +79,11 @@ admin_head('Categorías');
 <td><?= e($r['name']) ?></td>
 <td><?= ($r['section'] ?? '') === 'blog' ? '<span class="tag">Blog</span>' : '<span class="muted">Writing</span>' ?></td>
 <td class="mono muted"><?= e($r['slug']) ?></td>
-<td style="text-align:right;">
+<td class="end">
 <a href="<?= e(url('admin/categories.php?action=form&id=' . $r['id'])) ?>">Editar</a>
 <form method="post" style="display:inline" onsubmit="return confirm('¿Eliminar esta categoría?')">
 <?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>">
-<button class="btn danger" style="padding:5px 12px;margin-left:8px;">Borrar</button>
+<button class="btn danger mini">Borrar</button>
 </form>
 </td>
 </tr>

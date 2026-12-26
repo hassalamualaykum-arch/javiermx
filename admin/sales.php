@@ -198,23 +198,6 @@ $showMax = 50;
 
 admin_head('Ventas');
 ?>
-<style>
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
-.tile .k{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
-.tile .n{font-size:30px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}
-.tile .s{font-size:13px;color:var(--muted);margin-top:2px}
-h2.sec{font-size:17px;margin:30px 0 12px}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.range{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
-.range a{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 13px;color:var(--muted)}
-.range a.on{border-color:var(--accent);color:var(--accent)}
-.badge{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
-.badge.phys{color:#FBBF77;border-color:#7a5320}
-.badge.dig{color:var(--accent)}
-.badge.test{color:var(--muted)}
-.scroll{overflow-x:auto}
-.small{font-size:12.5px;color:var(--muted)}
-</style>
 
 <h1 class="page">Ventas</h1>
 
@@ -267,7 +250,7 @@ Al poner tu llave real, aquí aparecerán las ventas reales.
 <tr><th>Fecha</th><th>Producto</th><th class="num">Total</th><th>Cliente</th><th>Envío</th></tr>
 <?php foreach (array_slice($orders, 0, $showMax) as $o): ?>
 <tr>
-<td class="mono" style="font-size:12px;white-space:nowrap"><?= e($o['when']) ?><?= $o['test'] ? '<br><span class="badge test">prueba</span>' : '' ?></td>
+<td class="mono" style="white-space:nowrap"><?= e($o['when']) ?><?= $o['test'] ? '<br><span class="badge test">prueba</span>' : '' ?></td>
 <td>
 <?php foreach ($o['items'] as $it): ?>
 <div><?= e($it['name']) ?><?= $it['qty'] > 1 ? ' <span class="muted">× ' . (int) $it['qty'] . '</span>' : '' ?></div>
