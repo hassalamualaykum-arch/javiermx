@@ -146,7 +146,7 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <h3><?= e(setting('focus_heading')) ?></h3>
 <?php for ($i = 1; $i <= 4; $i++): if (trim(setting("focus_{$i}_title")) === '') continue; ?>
 <div class="topic" data-shape="<?= $i ?>" data-face="<?= e($faces[$i]) ?>">
-<h4><button type="button"><?= e(setting("focus_{$i}_title")) ?></button></h4>
+<h4><button type="button"><span class="sw" aria-hidden="true"></span><span><?= e(setting("focus_{$i}_title")) ?></span></button></h4>
 <div class="topic-text"><p><?= e(setting("focus_{$i}_desc")) ?></p></div>
 </div>
 <?php endfor; ?>
