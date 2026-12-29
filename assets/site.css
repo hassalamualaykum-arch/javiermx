@@ -362,7 +362,15 @@ textarea.input{resize:vertical}
 }
 /* ── Consola de juego ── */
 .arcade{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:clamp(28px,4vw,56px);align-items:center;margin-top:40px}
-.duel{width:100%;max-width:max(520px,calc((100vh - 368px)*1.7778 + 84px));justify-self:center;padding:22px;background:linear-gradient(135deg,rgba(240,242,243,.75),rgba(228,231,233,.6));border:1px solid rgba(255,255,255,.8);box-shadow:var(--up);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.duel-set{width:100%;max-width:max(520px,calc((100vh - 404px)*1.7778 + 84px));justify-self:center}
+/* Cartuchos: el que está puesto se hunde detrás de la consola */
+.carts{position:relative;z-index:1;display:flex;align-items:flex-start;gap:16px;height:84px;padding:0 24px;overflow:hidden;margin-top:-14px}
+.cart{position:relative;flex:0 1 178px;display:block;height:104px;padding:20px 10px 50px;border:0;border-radius:10px 10px 0 0;background:linear-gradient(#F3F5F6,#D9DDE0);box-shadow:-3px 0 7px #fff,5px 0 11px rgba(28,40,56,.24),inset 1px 1px 0 #fff;translate:0 12px;cursor:pointer;transition:translate .28s cubic-bezier(.3,1.3,.5,1)}
+.cart::before{content:'';position:absolute;left:12px;right:12px;top:6px;height:8px;background:repeating-linear-gradient(#AEB6BB 0 1px,transparent 1px 3px)}
+.cart:hover{translate:0 5px} .cart.in{translate:0 27px;cursor:default}
+.cart span{display:grid;place-items:center;height:34px;font:900 18px/1 var(--dots);letter-spacing:-.02em;-webkit-text-stroke:.45px currentColor;white-space:nowrap}
+.cart-duel span{background:#14171A;color:#F1F3F2} .cart-ruta span{background:linear-gradient(#2A2F7D,#C2417A 46%,#FF8A3C 78%,#FFC531);color:#fff;text-shadow:0 1px 2px rgba(20,10,40,.65)}
+.duel{position:relative;width:100%;padding:22px;background:linear-gradient(135deg,rgba(240,242,243,.75),rgba(228,231,233,.6));border:1px solid rgba(255,255,255,.8);box-shadow:var(--up);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* con el foco puesto se enciende el borde de la pantalla: el teclado ya maneja el juego */
 .duel:focus{outline:0;border-radius:0} .duel-screen{transition:box-shadow .25s} .duel:focus-within .duel-screen{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px var(--signal),inset 0 0 22px color-mix(in srgb,var(--signal) 45%,transparent),0 1px 0 #fff}
 .duel-screen{position:relative;padding:clamp(10px,1.8vw,20px);background:var(--screen);box-shadow:inset 0 0 0 1px #000,inset 0 2px 14px #000,0 1px 0 #fff}
@@ -390,14 +398,14 @@ kbd{display:inline-grid;place-items:center;min-width:38px;height:36px;padding:0 
 
 @media (max-width:1100px){.arcade{grid-template-columns:minmax(0,1fr)} .arcade-info dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 26px}}
 @media (max-width:640px){
-  .arcade{margin-inline:-10px;margin-top:28px} .duel{padding:10px} .duel-screen{padding:8px} .arcade-info{padding-inline:10px}
+  .arcade{margin-inline:-10px;margin-top:28px} .duel{padding:10px} .carts{gap:10px;padding:0 12px} .cart span{font-size:16px} .duel-screen{padding:8px} .arcade-info{padding-inline:10px}
   .duel-deck{grid-template-columns:auto 1fr;gap:18px 8px;padding:18px 4px 8px} .duel-pad{width:clamp(118px,35vw,140px);height:auto;aspect-ratio:1} .duel-btns{grid-area:1/2;justify-self:end;gap:9px} .duel-btns i{width:clamp(48px,14.500vw,60px);height:auto;aspect-ratio:1} .duel-btns button{font-size:14px}
   .duel-mid{grid-column:1/-1} .duel-grille{display:none} .duel-row{gap:30px}
 }
 @media (pointer:coarse){.arcade-info dl{display:none}}
 /* Celular acostado: mando a la izquierda, pantalla al centro, botones a la derecha */
 @media (max-height:520px) and (orientation:landscape){
-  .duel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center;max-width:none;padding:10px 14px} .duel-screen{padding:8px;grid-area:1/2;justify-self:center;width:min(100%,calc((100vh - 150px)*1.7778))}
+  .duel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center;padding:10px 14px} .duel-screen{padding:8px;grid-area:1/2;justify-self:center;width:min(100%,calc((100vh - 150px)*1.7778))} .duel-set{max-width:none}
   .duel-deck{display:contents} .duel-pad{grid-area:1/1;width:116px;height:116px} .duel-mid{grid-area:2/1/3/4} .duel-grille{display:none} .duel-btns{grid-area:1/3;flex-direction:column-reverse;gap:8px} .duel-btns button:nth-child(n){margin:0;gap:4px;font-size:14px} .duel-btns i{width:48px;height:48px}
 }
 @media (max-width:1160px){.menu a{padding-inline:11px} .menu{font-size:21px}}

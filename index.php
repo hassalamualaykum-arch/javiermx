@@ -250,11 +250,16 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 </section>
 <?php endif; ?>
 
-<!-- JUEGO: consola con materiales del sitio. Todo el arte y el sonido se dibujan en assets/duel.js -->
+<!-- JUEGOS: consola con materiales del sitio (assets/console.js). Cada cartucho se baja solo cuando alguien lo elige -->
 <section class="section wrap" id="play">
 <h2>Play</h2>
 <div class="arcade">
-<div class="duel" tabindex="0" role="application" aria-label="A small fighting game. Press Enter to start, Escape to leave.">
+<div class="duel-set">
+<div class="carts" role="group" aria-label="Choose a game">
+<button type="button" class="cart cart-duel in" data-cart="duel" aria-pressed="true" data-src="<?= e(asset('duel.js')) ?>" data-names='{"p":"Punch","k":"Kick","s":"Special"}'><span>Fight</span></button>
+<button type="button" class="cart cart-ruta" data-cart="ruta" aria-pressed="false" data-src="<?= e(asset('ruta/ruta.js')) ?>" data-names='{"p":"Gas","k":"Brake","s":"Nitro"}' data-art="<?= e(json_encode(['bg' => asset('ruta/bg.webp'), 'ground' => asset('ruta/ground.webp'), 'road' => asset('ruta/road.webp'), 'sprites' => asset('ruta/sprites.webp')], JSON_UNESCAPED_SLASHES)) ?>"><span>Ruta Neón 86</span></button>
+</div>
+<div class="duel" tabindex="0" role="application" aria-label="Game console. Press Enter to start, Escape to leave.">
 <div class="duel-screen"><canvas width="960" height="540" role="img" aria-label="Game screen"></canvas><button type="button" class="duel-lid" tabindex="-1" hidden>Paused</button></div>
 <div class="duel-deck">
 <div class="duel-pad" aria-hidden="true"><i></i></div>
@@ -269,10 +274,11 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 </div>
 </div>
 </div>
+</div>
 <div class="arcade-info">
-<p>A small fighting game made for this page. Pick a fighter and win three matches.</p>
-<p class="arcade-pad" data-pad role="status">Game controllers work too. Connect one and press any button.</p>
-<dl>
+<p data-for="duel">A small fighting game made for this page. Pick a fighter and win three matches.</p>
+<p data-for="ruta" hidden>Ten roads, three cars and one rival. Pass close to other cars to fill your nitro.</p>
+<dl data-for="duel">
 <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Walk. Hold back to block.</dd></div>
 <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Jump and crouch</dd></div>
 <div><dt><kbd>A</kbd></dt><dd>Punch</dd></div>
@@ -280,6 +286,14 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <div><dt><kbd>D</kbd></dt><dd>Special</dd></div>
 <div><dt><kbd>Enter</kbd></dt><dd>Start and pause</dd></div>
 </dl>
+<dl data-for="ruta" hidden>
+<div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Steer</dd></div>
+<div><dt><kbd>↑</kbd><kbd>A</kbd></dt><dd>Gas</dd></div>
+<div><dt><kbd>↓</kbd><kbd>S</kbd></dt><dd>Brake. Tap it in a curve to drift.</dd></div>
+<div><dt><kbd>D</kbd></dt><dd>Nitro</dd></div>
+<div><dt><kbd>Enter</kbd></dt><dd>Start and pause</dd></div>
+</dl>
+<p class="arcade-pad" data-pad role="status">Game controllers work too. Connect one and press any button.</p>
 </div>
 </div>
 </section>
@@ -313,5 +327,5 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <script src="<?= e(asset('vendor/Draggable.min.js')) ?>" defer></script>
 <script src="<?= e(asset('vendor/ScrollTrigger.min.js')) ?>" defer></script>
 <script src="<?= e(asset('home.js')) ?>" defer></script>
-<script src="<?= e(asset('duel.js')) ?>" defer></script>
+<script src="<?= e(asset('console.js')) ?>" defer></script>
 <?php require __DIR__ . '/partials/footer.php'; ?>

@@ -1,9 +1,7 @@
 /* Juego de peleas en 4 tonos. Todo se dibuja por código, pixel por pixel: no usa imágenes ni librerías.
-   Peleadores y escenarios originales, sin nombres. 1) dibujo  2) peleadores  3) escenarios  4) pelea  5) consola */
-(function () {
+   Peleadores y escenarios originales, sin nombres. 1) dibujo  2) peleadores  3) escenarios  4) pelea. La consola está en console.js */
+(window.Cartuchos = window.Cartuchos || {}).duel = function (api, done) {
   'use strict';
-  var root = document.querySelector('.duel');
-  if (!root) return;
   var W = 240, H = 135, FLOOR = 116, WORLD = 320, X = 255;
   var TONES = [[222, 225, 224], [158, 164, 166], [82, 89, 93], [17, 20, 23]];
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return (v + .5) / 16 - .5; });
@@ -192,12 +190,8 @@
   var HIT = { punch: [4, 4, 9, 31, 48, 6, 2], kick: [7, 5, 14, 40, 46, 9, 2.8], sweep: [7, 5, 17, 36, 4, 8, 2.4], cpunch: [5, 6, 19, 22, 58, 9, 2.4], jkick: [3, 40, 0, 30, 24, 9, 2.6], cast: [14, 4, 20, 0, 0, 0, 0] };
   function fighter(n, x, dir) { return { n: n, c: CAST[n], x: x, y: 0, vx: 0, vy: 0, dir: dir, hp: 100, bar: 100, st: 'idle', t: 0, act: '', done: 0, wins: 0, pose: POSE.idle.slice(), pad: {}, log: [], think: 0, plan: {}, walk: 0 }; }
   var mode = 'title', clock = 0, me = 0, foe = 1, A, B, shots = [], bits = [], cam = 40, shake = 0, stop = 0, phase = '', pt = 0, round = 1, time = 60, rung = 0, order = [], where = 0, slow = 0, cur = 0, note = '';
-  var input = { l: 0, r: 0, u: 0, d: 0, p: 0, k: 0, s: 0 };
+  var input = api.input, beep = api.beep, hiss = api.hiss, rumble = api.rumble;
 
-  /* Sonido: ondas cuadradas y ruido, como los aparatos de antes. Empieza apagado. */
-  var ac = null, loud = false;
-  function beep(f, to, len, vol, type) { if (!loud || !ac) return; var o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = type || 'square'; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(max(20, to), n + len); g.gain.setValueAtTime(vol || .06, n); g.gain.exponentialRampToValueAtTime(.0001, n + len); o.connect(g); g.connect(ac.destination); o.start(n); o.stop(n + len); }
-  function hiss(len, vol, f) { if (!loud || !ac) return; var b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0), i, s = ac.createBufferSource(), g = ac.createGain(), q = ac.createBiquadFilter(); for (i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); q.type = 'lowpass'; q.frequency.value = f || 1800; g.gain.value = vol || .16; s.buffer = b; s.connect(q); q.connect(g); g.connect(ac.destination); s.start(); }
   var SND = { swing: function () { hiss(.07, .05, 3200); }, hit: function () { hiss(.13, .22, 1500); beep(190, 60, .12, .07); }, block: function () { hiss(.06, .12, 700); beep(120, 90, .06, .05); }, jump: function () { beep(180, 420, .1, .035); }, cast: function () { beep(300, 900, .2, .05); hiss(.18, .06, 4000); }, move: function () { beep(520, 520, .04, .035); }, ok: function () { beep(420, 840, .14, .05); }, bell: function () { beep(880, 870, .35, .05, 'triangle'); }, ko: function () { hiss(.5, .3, 900); beep(420, 40, .7, .08); }, win: function () { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, f, .14, .05); }, i * 110); }); } };
 
   function free(f) { return f.st === 'idle' && f.y === 0; }
@@ -211,7 +205,6 @@
     else if (f.y > 0 || low) { f.st = 'fall'; f.vy = low ? 2 : 2.8; f.y = max(f.y, 1); }
     else { f.st = 'hit'; f.len = 13 + dmg * .8; }
   }
-  function rumble(dmg) { if (navigator.getGamepads) [].forEach.call(navigator.getGamepads(), function (g) { var v = g && g.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: 90 + dmg * 10, strongMagnitude: .5, weakMagnitude: .8 }).catch(function () {}); }); }
   function act(f, o) {
     var p = f.pad, fwd = f.dir > 0 ? p.r : p.l, back = f.dir > 0 ? p.l : p.r, live = phase === 'fight';
     f.t++; f.bar += (f.hp - f.bar) * .06;
@@ -339,24 +332,17 @@
   }
   function bar(x, y, v) { for (var i = 0; i < 8; i++) box(x + i * 7, y, 5, 5, i < 2 + v * 17 ? 0 : 2); }
 
-  /* ══ 5. CONSOLA ══ */
-  var cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), Z = 4, small = document.createElement('canvas'), sg, img, mesh, i;
-  small.width = W; small.height = H; sg = small.getContext('2d'); img = sg.createImageData(W, H); cv.width = W * Z; cv.height = H * Z; ctx.imageSmoothingEnabled = false;
-  var PAL = new Uint32Array(TONES.map(function (t) { return (255 << 24) | (t[2] << 16) | (t[1] << 8) | t[0]; })), out = new Uint32Array(img.data.buffer);
-  mesh = document.createElement('canvas'); mesh.width = mesh.height = Z; (function (g) { g.fillStyle = 'rgba(235,240,240,.2)'; g.fillRect(0, 0, Z, 1); g.fillRect(0, 0, 1, Z); })(mesh.getContext('2d')); mesh = ctx.createPattern(mesh, 'repeat');
-  function paint() { view(); for (var i = 0; i < out.length; i++) out[i] = PAL[fb.b[i]]; sg.putImageData(img, 0, 0); ctx.drawImage(small, 0, 0, W * Z, H * Z); ctx.fillStyle = mesh; ctx.fillRect(0, 0, W * Z, H * Z); }
-
+  var small = document.createElement('canvas'), sg, img, out, PAL = new Uint32Array(TONES.map(function (t) { return (255 << 24) | (t[2] << 16) | (t[1] << 8) | t[0]; })), buffer = null;
+  small.width = W; small.height = H; sg = small.getContext('2d'); img = sg.createImageData(W, H); out = new Uint32Array(img.data.buffer);
   function press(k) {                             // toques: menús y golpes
     if (mode === 'title') { if (k === 'go' || k === 'p') { mode = 'pick'; cur = me; clock = 0; SND.ok(); } return; }
     if (mode === 'pick') { if (k === 'l' || k === 'r') { cur = (cur + (k === 'r' ? 1 : 3)) % 4; SND.move(); } if (k === 'go' || k === 'p') { me = cur; rung = 0; order = [0, 1, 2, 3].filter(function (n) { return n !== me; }).sort(function () { return Math.random() - .5; }); mode = 'versus'; clock = 0; SND.ok(); } return; }
     if (mode === 'versus') { if (clock > 20 && (k === 'go' || k === 'p')) startFight(); return; }
     if (mode === 'again') { if (k === 'u' || k === 'd') { cur = 1 - cur; SND.move(); } if (clock > 25 && (k === 'go' || k === 'p')) { SND.ok(); if (cur) { mode = 'pick'; cur = me; } else startFight(); clock = 0; } return; }
     if (mode === 'end') { if (clock > 60 && (k === 'go' || k === 'p')) { mode = 'title'; clock = 0; } return; }
-    if (k === 'go') { pause(!held); return; }
+    if (k === 'go') { api.pause(); return; }
     if (k === 'p' || k === 'k' || k === 's') { A.pad[k] = 1; buffer = { k: k, t: 7 }; }
   }
-  var buffer = null, held = false, started = false, seen = false, raf = 0, before = 0, bank = 0, still = matchMedia('(prefers-reduced-motion: reduce)').matches, lid = root.querySelector('.duel-lid');
-  function pause(v) { held = v; lid.hidden = !v; if (!v) wake(); }
   function tick() {
     clock++; if (mode === 'versus' && clock > 150) startFight();
     if (mode !== 'fight') return;
@@ -364,71 +350,7 @@
     if (buffer) { if (A.st === 'jump' && buffer.k !== 's') { A.wantKick = 1; buffer = null; } else if (free(A) && phase === 'fight') { A.pad[buffer.k] = 1; buffer = null; } else if (--buffer.t < 0) buffer = null; }
     fight();
   }
-  function loop(now) { raf = requestAnimationFrame(loop); bank += min(100, now - before); before = now; var n = 0; while (bank >= 1000 / 60 && n < 5) { tick(); bank -= 1000 / 60; n++; } if (n) paint(); if (held || !seen) sleep(); }
-  function sleep() { cancelAnimationFrame(raf); raf = 0; }
-  function wake() { if (!raf && seen && !held && !(still && !started)) { before = performance.now(); bank = 0; raf = requestAnimationFrame(loop); } }
-  new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; if (!seen && mode === 'fight' && !held) pause(true); if (seen) wake(); else sleep(); }, { threshold: .2 }).observe(cv);
-  document.addEventListener('visibilitychange', function () { if (document.hidden && mode === 'fight') pause(true); });
-  paint();
-
-  function down(k) { started = true; if (held && k !== 'go') { pause(false); return; } if (k in input) { if (input[k]) return; input[k] = 1; } press(k); wake(); if (navigator.vibrate && k !== 'go' && touch) navigator.vibrate(8); light(k, true); }
-  function up(k) { if (k in input) input[k] = 0; light(k, false); }
-  function light(k, v) { var b = root.querySelector('[data-k="' + k + '"]'); if (b) b.classList.toggle('in', v); if ('lrud'.indexOf(k) >= 0) tilt(); }
-  var disc = root.querySelector('.duel-pad'), touch = false;
-  function tilt() { disc.style.setProperty('--tx', (input.r - input.l) * 1); disc.style.setProperty('--ty', (input.d - input.u) * 1); }
-  // El teclado solo se usa mientras la consola tiene el foco: fuera de ella, las flechas siguen moviendo la página
-  var KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyA: 'p', KeyZ: 'p', KeyS: 'k', KeyX: 'k', KeyD: 's', KeyC: 's' };
-  root.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; var btn = e.target.closest('button');
-    if (e.code === 'Escape') { if (mode === 'fight') pause(true); document.activeElement.blur(); return; }
-    if ((e.code === 'Enter' || e.code === 'Space') && btn) return;
-    var k = e.code === 'Enter' || e.code === 'Space' ? 'go' : KEY[e.code]; if (!k) return; e.preventDefault(); touch = false; if (!e.repeat) down(k);
-  });
-  root.addEventListener('keyup', function (e) { var k = KEY[e.code]; if (k) up(k); });
-  function clear() { Object.keys(input).forEach(up); }
-  root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) clear(); });
-  addEventListener('blur', clear);
-  root.querySelectorAll('[data-k]').forEach(function (b) {
-    var k = b.dataset.k, by = 0;
-    b.addEventListener('pointerdown', function (e) { if (e.button) return; e.preventDefault(); by = 1; touch = e.pointerType === 'touch'; root.focus({ preventScroll: true }); b.setPointerCapture(e.pointerId); down(k); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { b.addEventListener(n, function () { if (by) { by = 0; up(k); } }); });
-    b.addEventListener('click', function (e) { if (e.detail === 0) { down(k); setTimeout(up, 60, k); } });   // con teclado o lector de pantalla
-  });
-  cv.addEventListener('pointerdown', function () { root.focus({ preventScroll: true }); if (mode !== 'fight' || held) down('go'), up('go'); });
-  lid.addEventListener('click', function () { root.focus({ preventScroll: true }); pause(false); });
-  // Mando redondo: ocho direcciones según dónde esté el dedo
-  function steer(e) {
-    var r = disc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, far = Math.sqrt(x * x + y * y) > .22, a = Math.atan2(y, x), want = { l: far && abs(a) > PI * .64, r: far && abs(a) < PI * .36, u: far && a < -PI * .16 && a > -PI * .84, d: far && a > PI * .16 && a < PI * .84 };
-    ['l', 'r', 'u', 'd'].forEach(function (k) { if (want[k] && !input[k]) down(k); else if (!want[k] && input[k]) up(k); });
-  }
-  var finger = null; disc.addEventListener('pointerdown', function (e) { if (e.button) return; e.preventDefault(); finger = e.pointerId; touch = e.pointerType === 'touch'; root.focus({ preventScroll: true }); disc.setPointerCapture(finger); steer(e); });
-  disc.addEventListener('pointermove', function (e) { if (e.pointerId === finger) steer(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { disc.addEventListener(n, function (e) { if (e.pointerId === finger) { finger = null; ['l', 'r', 'u', 'd'].forEach(up); } }); });
-  root.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  var sw = root.querySelector('.duel-sound'); sw.addEventListener('click', function () { loud = !loud; if (loud) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); SND.ok(); } sw.setAttribute('aria-pressed', loud); sw.classList.toggle('on', loud); });
-  /* Mando de Xbox, PlayStation o genérico. El navegador lo muestra hasta que se presiona un botón, y solo maneja el juego si la consola está a la vista. */
-  var had = {}, polling = 0, hint = document.querySelector('[data-pad]');
-  function readPad() {
-    var all = navigator.getGamepads ? [].slice.call(navigator.getGamepads()) : [], w = { l: 0, r: 0, u: 0, d: 0, p: 0, k: 0, s: 0, go: 0 }, any = false;
-    all.forEach(function (g) {
-      if (!g || !g.connected) return; any = true;
-      var on = function (n) { var b = g.buttons[n]; return b ? b.pressed || b.value > .5 : false; }, x = g.axes[0] || 0, y = g.axes[1] || 0, hat = g.mapping === 'standard' ? 9 : g.axes[9], turn = hat === undefined || hat > 1.05 || hat === 0 ? -1 : Math.round((hat + 1) * 3.5);   // cruceta de mandos genéricos: 0 arriba, 2 derecha, 4 abajo, 6 izquierda
-      if (x < -.45 || on(14) || turn >= 5) w.l = 1; if (x > .45 || on(15) || turn >= 1 && turn <= 3) w.r = 1; if (y < -.5 || on(12) || turn === 7 || turn === 0 || turn === 1) w.u = 1; if (y > .5 || on(13) || turn >= 3 && turn <= 5) w.d = 1;
-      if (on(2)) w.p = 1; if (on(1) || on(3) || on(5) || on(7)) w.s = 1; if (on(9)) w.go = 1;
-      if (on(0)) { if (mode === 'fight' && !held) w.k = 1; else w.go = 1; }
-    });
-    return any ? w : null;
-  }
-  function poll() {
-    polling = 0; var w = readPad(); if (!w) { Object.keys(had).forEach(function (k) { if (had[k]) up(k); }); had = {}; return; }
-    if (seen && !document.hidden) Object.keys(w).forEach(function (k) {
-      if (w[k] && !had[k]) { touch = false; if (document.activeElement !== root) root.focus({ preventScroll: true }); down(k); } else if (!w[k] && had[k]) up(k);
-      had[k] = w[k];
-    });
-    polling = requestAnimationFrame(poll);
-  }
-  function plugged() { if (hint) hint.textContent = 'Controller connected.'; if (!polling) poll(); }
-  addEventListener('gamepadconnected', plugged); if (readPad()) plugged();
-  addEventListener('gamepaddisconnected', function () { if (hint && !readPad()) hint.textContent = 'Controller disconnected.'; if (mode === 'fight' && !held) pause(true); });
-/*@@PRUEBA@@*/
-})();
+  setTimeout(done, 0, null);
+  return { w: W, h: H, tick: tick, press: press, live: function () { return mode === 'fight'; }, reset: function () {},
+    view: function (to) { view(); for (var i = 0; i < out.length; i++) out[i] = PAL[fb.b[i]]; sg.putImageData(img, 0, 0); to.drawImage(small, 0, 0); }/*@@PRUEBA@@*/ };
+};
