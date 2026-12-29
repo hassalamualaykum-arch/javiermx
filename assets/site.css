@@ -384,7 +384,7 @@ textarea.input{resize:vertical}
 .duel-btns i{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#E9ECED 0 48%,transparent 50%),linear-gradient(145deg,#FFF,#CCD2D6);box-shadow:-4px -4px 9px #fff,5px 7px 13px rgba(28,40,56,.32),inset 1px 1px 1px #fff;transition:box-shadow .07s,scale .07s}
 .duel-btns .in i,.duel-btns button:active i{scale:.95;box-shadow:inset 4px 5px 9px rgba(28,40,56,.3),inset -3px -3px 6px #fff}
 :not(.js)>body #play{display:none}
-.arcade-info p{font-size:19px;line-height:1.5} .arcade-info dl{margin:26px 0 0}
+.arcade-info p{font-size:19px;line-height:1.5} .arcade-info .arcade-pad{color:var(--soft);font-size:16px} .arcade-info dl{margin:26px 0 0}
 .arcade-info dl div{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:center;margin-bottom:13px} .arcade-info dt{display:flex;gap:6px} .arcade-info dd{margin:0;color:var(--soft);font-size:16px;line-height:1.35}
 kbd{display:inline-grid;place-items:center;min-width:38px;height:36px;padding:0 10px;border-radius:10px;background:var(--plate);box-shadow:-3px -3px 6px #fff,3px 4px 8px rgba(28,40,56,.24),inset 1px 1px 0 #fff;font:900 18px/1 var(--dots)}
 

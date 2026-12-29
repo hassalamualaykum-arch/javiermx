@@ -271,6 +271,7 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 </div>
 <div class="arcade-info">
 <p>A small fighting game made for this page. Pick a fighter and win three matches.</p>
+<p class="arcade-pad" data-pad role="status">Game controllers work too. Connect one and press any button.</p>
 <dl>
 <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Walk. Hold back to block.</dd></div>
 <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Jump and crouch</dd></div>

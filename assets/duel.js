@@ -206,11 +206,12 @@
   function hurt(f, by, dmg, push, low, air, sx, sy) {
     var back = f.dir > 0 ? f.pad.l : f.pad.r, guard = f.y === 0 && (f.st === 'idle' || f.st === 'guard') && back && (low ? f.pad.d : true) && !(air && f.pad.d && by.act === 'jkick'), way = by.x < f.x ? 1 : -1;
     if (guard) { f.st = 'guard'; f.t = 0; f.low = f.pad.d; f.vx = way * push * .8; f.hp = max(1, f.hp - (by.act === 'cast' ? 2 : 0)); SND.block(); stop = 4; bits.push({ x: sx, y: sy, boom: 4, t: 5 }); return; }
-    f.hp = max(0, f.hp - dmg); f.vx = way * push; f.t = 0; stop = 7; shake = dmg > 8 ? 5 : 3; spark(sx, sy, dmg > 8); SND.hit();
+    f.hp = max(0, f.hp - dmg); f.vx = way * push; f.t = 0; stop = 7; shake = dmg > 8 ? 5 : 3; spark(sx, sy, dmg > 8); SND.hit(); if (f === A) rumble(dmg);
     if (f.hp <= 0) { f.st = 'fall'; f.vy = 3.4; f.vx = way * 2.2; f.y = max(f.y, 1); slow = 50; SND.ko(); }
     else if (f.y > 0 || low) { f.st = 'fall'; f.vy = low ? 2 : 2.8; f.y = max(f.y, 1); }
     else { f.st = 'hit'; f.len = 13 + dmg * .8; }
   }
+  function rumble(dmg) { if (navigator.getGamepads) [].forEach.call(navigator.getGamepads(), function (g) { var v = g && g.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: 90 + dmg * 10, strongMagnitude: .5, weakMagnitude: .8 }).catch(function () {}); }); }
   function act(f, o) {
     var p = f.pad, fwd = f.dir > 0 ? p.r : p.l, back = f.dir > 0 ? p.l : p.r, live = phase === 'fight';
     f.t++; f.bar += (f.hp - f.bar) * .06;
@@ -405,5 +406,29 @@
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { disc.addEventListener(n, function (e) { if (e.pointerId === finger) { finger = null; ['l', 'r', 'u', 'd'].forEach(up); } }); });
   root.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   var sw = root.querySelector('.duel-sound'); sw.addEventListener('click', function () { loud = !loud; if (loud) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); SND.ok(); } sw.setAttribute('aria-pressed', loud); sw.classList.toggle('on', loud); });
+  /* Mando de Xbox, PlayStation o genérico. El navegador lo muestra hasta que se presiona un botón, y solo maneja el juego si la consola está a la vista. */
+  var had = {}, polling = 0, hint = document.querySelector('[data-pad]');
+  function readPad() {
+    var all = navigator.getGamepads ? [].slice.call(navigator.getGamepads()) : [], w = { l: 0, r: 0, u: 0, d: 0, p: 0, k: 0, s: 0, go: 0 }, any = false;
+    all.forEach(function (g) {
+      if (!g || !g.connected) return; any = true;
+      var on = function (n) { var b = g.buttons[n]; return b ? b.pressed || b.value > .5 : false; }, x = g.axes[0] || 0, y = g.axes[1] || 0, hat = g.mapping === 'standard' ? 9 : g.axes[9], turn = hat === undefined || hat > 1.05 || hat === 0 ? -1 : Math.round((hat + 1) * 3.5);   // cruceta de mandos genéricos: 0 arriba, 2 derecha, 4 abajo, 6 izquierda
+      if (x < -.45 || on(14) || turn >= 5) w.l = 1; if (x > .45 || on(15) || turn >= 1 && turn <= 3) w.r = 1; if (y < -.5 || on(12) || turn === 7 || turn === 0 || turn === 1) w.u = 1; if (y > .5 || on(13) || turn >= 3 && turn <= 5) w.d = 1;
+      if (on(2)) w.p = 1; if (on(1) || on(3) || on(5) || on(7)) w.s = 1; if (on(9)) w.go = 1;
+      if (on(0)) { if (mode === 'fight' && !held) w.k = 1; else w.go = 1; }
+    });
+    return any ? w : null;
+  }
+  function poll() {
+    polling = 0; var w = readPad(); if (!w) { Object.keys(had).forEach(function (k) { if (had[k]) up(k); }); had = {}; return; }
+    if (seen && !document.hidden) Object.keys(w).forEach(function (k) {
+      if (w[k] && !had[k]) { touch = false; if (document.activeElement !== root) root.focus({ preventScroll: true }); down(k); } else if (!w[k] && had[k]) up(k);
+      had[k] = w[k];
+    });
+    polling = requestAnimationFrame(poll);
+  }
+  function plugged() { if (hint) hint.textContent = 'Controller connected.'; if (!polling) poll(); }
+  addEventListener('gamepadconnected', plugged); if (readPad()) plugged();
+  addEventListener('gamepaddisconnected', function () { if (hint && !readPad()) hint.textContent = 'Controller disconnected.'; if (mode === 'fight' && !held) pause(true); });
 /*@@PRUEBA@@*/
 })();
