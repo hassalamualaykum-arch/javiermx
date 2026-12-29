@@ -42,14 +42,18 @@ $og_image   = $cover;
 $og_type    = 'article';
 $track_post_id = (int) $post['id'];
 $canonical  = 'post.php?slug=' . urlencode($post['slug']);
-$modified   = $post['updated_at'] ?? $post['created_at'];
+// Fechas para Google: nunca en el futuro, y la de cambio nunca antes que la de publicación
+$pub = min(time(), strtotime($post['created_at']));
+$mod = max($pub, min(time(), strtotime($post['updated_at'] ?? $post['created_at'])));
+$og_dates = [date(DATE_ATOM, $pub), date(DATE_ATOM, $mod)];
+$og_alt   = $cover ? $post['title'] : '';
+$og_size  = $cover && !preg_match('#^https?://#i', $post['cover_image']) ? (@getimagesize(__DIR__ . '/' . ltrim($post['cover_image'], '/')) ?: null) : null;
 $json_ld = [
-    '@context'         => 'https://schema.org',
     '@type'            => 'BlogPosting',
     'headline'         => $post['title'],
     'description'      => $meta_desc,
-    'datePublished'    => date(DATE_ATOM, strtotime($post['created_at'])),
-    'dateModified'     => date(DATE_ATOM, strtotime($modified)),
+    'datePublished'    => $og_dates[0],
+    'dateModified'     => $og_dates[1],
     'mainEntityOfPage' => abs_url($canonical),
     'url'              => abs_url($canonical),
     'author'           => ['@type' => 'Person', 'name' => 'Javier', 'url' => abs_url()],
@@ -62,6 +66,12 @@ if ($ptags) { $json_ld['keywords'] = implode(', ', array_column($ptags, 'name'))
 require_once __DIR__ . '/partials/blog.php';
 $NAV  = in_array((int) $post['category_id'], blog_category_ids(), true) ? 'blog' : 'writing';
 $here = $NAV === 'blog' ? 'notes.php' : 'blog.php';
+// Ruta de la página (Inicio > sección > post): Google la muestra en lugar de la dirección larga
+$json_ld = ['@context' => 'https://schema.org', '@graph' => [$json_ld, ['@type' => 'BreadcrumbList', 'itemListElement' => [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => abs_url()],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => $NAV === 'blog' ? 'Blog' : 'Writing', 'item' => abs_url($here)],
+    ['@type' => 'ListItem', 'position' => 3, 'name' => $post['title']],
+]]]];
 $only = section_sql($NAV);   // anterior y siguiente, dentro de la misma sección
 
 // Post anterior y siguiente, para seguir leyendo la serie.
@@ -81,7 +91,7 @@ require __DIR__ . '/partials/header.php';
 <h1><?= e($post['title']) ?></h1>
 <p class="meta"><time datetime="<?= e(date('Y-m-d', strtotime($post['created_at']))) ?>"><?= e(date('F j, Y', strtotime($post['created_at']))) ?></time><?php if ($post['cat_name']): ?> in <a class="link" href="<?= e(url($here . '?cat=' . urlencode($post['cat_slug']))) ?>"><?= e($post['cat_name']) ?></a><?php endif; ?></p>
 </header>
-<?php if ($cover): ?><img class="cover" src="<?= e($cover) ?>" alt="" width="1200" height="630"><?php endif; ?>
+<?php if ($cover): ?><img class="cover" src="<?= e($cover) ?>" alt="<?= e($post['title']) ?>" width="<?= (int) ($og_size[0] ?? 1200) ?>" height="<?= (int) ($og_size[1] ?? 630) ?>" fetchpriority="high"><?php endif; ?>
 <div class="body">
 <?= format_body($post['body']) /* texto simple o HTML del autor + bloques ``` de código */ ?>
 </div>

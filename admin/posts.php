@@ -79,11 +79,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $cover = handle_image('cover_file', $_POST['cover_url'] ?? '', $existing);
         if ($id) {
-            db()->prepare('UPDATE posts SET title=?, slug=?, excerpt=?, body=?, cover_image=?, category_id=?, status=?, seo_title=?, seo_description=? WHERE id=?')
-                ->execute([$title, $slug, $excerpt, $body, $cover, $catId, $status, $seoT, $seoD, $id]);
+            db()->prepare('UPDATE posts SET title=?, slug=?, excerpt=?, body=?, cover_image=?, category_id=?, status=?, seo_title=?, seo_description=?, updated_at=? WHERE id=?')
+                ->execute([$title, $slug, $excerpt, $body, $cover, $catId, $status, $seoT, $seoD, date('Y-m-d H:i:s'), $id]);
         } else {
-            db()->prepare('INSERT INTO posts (title, slug, excerpt, body, cover_image, category_id, status, seo_title, seo_description) VALUES (?,?,?,?,?,?,?,?,?)')
-                ->execute([$title, $slug, $excerpt, $body, $cover, $catId, $status, $seoT, $seoD]);
+            db()->prepare('INSERT INTO posts (title, slug, excerpt, body, cover_image, category_id, status, seo_title, seo_description, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+                ->execute([$title, $slug, $excerpt, $body, $cover, $catId, $status, $seoT, $seoD, date('Y-m-d H:i:s'), date('Y-m-d H:i:s')]);   // hora de Toronto: la base de datos usa UTC
             $id = (int) db()->lastInsertId();
         }
         sync_tags($id, $tagsCsv);
@@ -255,6 +255,15 @@ if ($action === 'form') {
     <input class="in" id="seot" name="seo_title" value="<?= e($item['seo_title']) ?>" placeholder="Si lo dejas vacío usa el título">
     <label class="f" for="seod">SEO — descripción (opcional)</label>
     <textarea class="in" id="seod" name="seo_description" rows="2" placeholder="Si lo dejas vacío usa el extracto"><?= e($item['seo_description']) ?></textarea>
+    <p class="muted" id="seon" role="status"></p>
+    <script>
+    // Cuenta las letras de lo que Google mostrará: la descripción o, si está vacía, el extracto
+    (function () {
+      var d = document.getElementById('seod'), x = document.querySelector('[name=excerpt]'), o = document.getElementById('seon');
+      function n() { var s = (d.value.trim() || (x ? x.value.trim() : '')), l = Array.from(s).length; o.textContent = !l ? 'Sin descripción ni extracto: se usará el inicio del post.' : l + ' letras. ' + (l < 110 ? 'Está corta: lo ideal es entre 120 y 155.' : l > 160 ? 'Está larga: Google la puede cortar después de unas 155.' : 'Buen tamaño para Google.'); }
+      d.addEventListener('input', n); if (x) x.addEventListener('input', n); n();
+    })();
+    </script>
     </div>
 
     <div class="actions"><button class="btn">Guardar</button><a class="btn ghost" href="<?= e(url('admin/posts.php')) ?>">Cancelar</a></div>

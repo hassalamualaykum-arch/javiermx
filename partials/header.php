@@ -39,17 +39,24 @@ $menu = [
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= e($meta_title) ?></title>
 <meta name="description" content="<?= e($meta_desc) ?>">
-<?php if ($noindex): ?><meta name="robots" content="noindex, follow">
-<?php endif; ?>
+<meta name="robots" content="<?= $noindex ? 'noindex, follow' : 'max-image-preview:large, max-snippet:-1' ?>">
 <?php if ($canonical): ?><link rel="canonical" href="<?= e($canonical) ?>">
 <meta property="og:url" content="<?= e($canonical) ?>">
 <?php endif; ?>
 <meta property="og:site_name" content="<?= e(SITE_NAME) ?>">
 <meta property="og:type" content="<?= e($og_type) ?>">
+<?php if (!empty($og_dates)): ?><meta property="article:published_time" content="<?= e($og_dates[0]) ?>">
+<meta property="article:modified_time" content="<?= e($og_dates[1]) ?>">
+<?php endif; ?>
 <meta property="og:title" content="<?= e($meta_title) ?>">
 <meta property="og:description" content="<?= e($meta_desc) ?>">
 <?php if ($og_image): ?><meta property="og:image" content="<?= e($og_image) ?>">
 <meta name="twitter:image" content="<?= e($og_image) ?>">
+<?php if (!empty($og_size)): ?><meta property="og:image:width" content="<?= (int) $og_size[0] ?>">
+<meta property="og:image:height" content="<?= (int) $og_size[1] ?>">
+<?php endif; ?>
+<?php if (!empty($og_alt)): ?><meta property="og:image:alt" content="<?= e($og_alt) ?>">
+<?php endif; ?>
 <?php endif; ?>
 <meta name="twitter:card" content="<?= $og_image ? 'summary_large_image' : 'summary' ?>">
 <meta name="twitter:title" content="<?= e($meta_title) ?>">
