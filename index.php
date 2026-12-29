@@ -250,6 +250,39 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 </section>
 <?php endif; ?>
 
+<!-- JUEGO: consola con materiales del sitio. Todo el arte y el sonido se dibujan en assets/duel.js -->
+<section class="section wrap" id="play">
+<h2>Play</h2>
+<div class="arcade">
+<div class="duel" tabindex="0" role="application" aria-label="A small fighting game. Press Enter to start, Escape to leave.">
+<div class="duel-screen"><canvas width="960" height="540" role="img" aria-label="Game screen"></canvas><button type="button" class="duel-lid" tabindex="-1" hidden>Paused</button></div>
+<div class="duel-deck">
+<div class="duel-pad" aria-hidden="true"><i></i></div>
+<div class="duel-mid">
+<div class="duel-grille" aria-hidden="true"></div>
+<div class="duel-row"><button type="button" class="key duel-start" data-k="go">Start</button><button type="button" class="duel-sound" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Sound</button></div>
+</div>
+<div class="duel-btns">
+<button type="button" data-k="s"><i></i>Special</button>
+<button type="button" data-k="k"><i></i>Kick</button>
+<button type="button" data-k="p"><i></i>Punch</button>
+</div>
+</div>
+</div>
+<div class="arcade-info">
+<p>A small fighting game made for this page. Pick a fighter and win three matches.</p>
+<dl>
+<div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Walk. Hold back to block.</dd></div>
+<div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Jump and crouch</dd></div>
+<div><dt><kbd>A</kbd></dt><dd>Punch</dd></div>
+<div><dt><kbd>S</kbd></dt><dd>Kick</dd></div>
+<div><dt><kbd>D</kbd></dt><dd>Special</dd></div>
+<div><dt><kbd>Enter</kbd></dt><dd>Start and pause</dd></div>
+</dl>
+</div>
+</div>
+</section>
+
 <section class="section wrap contact" id="contact">
 <canvas class="drift" data-typing aria-hidden="true"></canvas>
 <div>
@@ -279,4 +312,5 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <script src="<?= e(asset('vendor/Draggable.min.js')) ?>" defer></script>
 <script src="<?= e(asset('vendor/ScrollTrigger.min.js')) ?>" defer></script>
 <script src="<?= e(asset('home.js')) ?>" defer></script>
+<script src="<?= e(asset('duel.js')) ?>" defer></script>
 <?php require __DIR__ . '/partials/footer.php'; ?>

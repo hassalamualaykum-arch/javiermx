@@ -360,6 +360,46 @@ textarea.input{resize:vertical}
   .posts li{grid-template-columns:minmax(0,1fr) 200px;gap:8px 28px}
   .posts time{grid-column:1/-1;padding:0}
 }
+/* ── Consola de juego ── */
+.arcade{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:clamp(28px,4vw,56px);align-items:center;margin-top:40px}
+.duel{width:100%;max-width:max(520px,calc((100vh - 368px)*1.7778 + 84px));justify-self:center;padding:22px;background:linear-gradient(135deg,rgba(240,242,243,.75),rgba(228,231,233,.6));border:1px solid rgba(255,255,255,.8);box-shadow:var(--up);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* con el foco puesto se enciende el borde de la pantalla: el teclado ya maneja el juego */
+.duel:focus{outline:0;border-radius:0} .duel-screen{transition:box-shadow .25s} .duel:focus-within .duel-screen{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px var(--signal),inset 0 0 22px color-mix(in srgb,var(--signal) 45%,transparent),0 1px 0 #fff}
+.duel-screen{position:relative;padding:clamp(10px,1.8vw,20px);background:var(--screen);box-shadow:inset 0 0 0 1px #000,inset 0 2px 14px #000,0 1px 0 #fff}
+.duel canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:pointer;background:#DEE1E0}
+.duel-lid{position:absolute;inset:0;width:100%;border:0;background:rgba(12,14,16,.72);color:var(--signal);font:900 clamp(28px,5vw,48px)/1 var(--dots);cursor:pointer}
+.duel-deck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(16px,3vw,40px);align-items:center;padding:26px 8px 6px}
+/* mando redondo que se inclina hacia donde lo empujas */
+.duel-pad{--tx:0;--ty:0;position:relative;width:138px;height:138px;border-radius:50%;background:#CBD0D4;box-shadow:inset 5px 6px 12px rgba(28,40,56,.34),inset -4px -4px 8px rgba(255,255,255,.9);cursor:grab;touch-action:none}
+.duel-pad i{position:absolute;inset:13px;border-radius:50%;background:radial-gradient(circle,#E3E7E9 0 40%,transparent 41%),linear-gradient(145deg,#FFF,#CDD3D7);box-shadow:calc(6px - var(--tx)*4px) calc(9px - var(--ty)*4px) 16px rgba(28,40,56,.36),inset 1px 1px 2px #fff;translate:calc(var(--tx)*6px) calc(var(--ty)*6px);transition:translate .09s,box-shadow .09s}
+.duel-pad i::after{content:'';position:absolute;inset:9px;background:radial-gradient(circle at 50% 3px,var(--ink) 2.5px,transparent 3px),radial-gradient(circle at 50% calc(100% - 3px),var(--ink) 2.5px,transparent 3px),radial-gradient(circle at 3px 50%,var(--ink) 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 3px) 50%,var(--ink) 2.5px,transparent 3px)}
+.duel-mid{display:grid;justify-items:center;gap:20px;min-width:0}
+.duel-grille{width:min(210px,100%);height:44px;background:repeating-linear-gradient(90deg,#3A4147 0 3px,transparent 3px 10px);border-radius:2px}
+.duel-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center}
+.duel-start{min-height:46px;padding:0 24px;border-radius:15px;touch-action:none}
+.duel-sound{--sw:50px;display:flex;align-items:center;gap:11px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:900 19px/1 var(--dots);cursor:pointer}
+.duel-sound.on .sw{background:var(--screen);box-shadow:inset 0 2px 8px #000,2px 2px 3px rgba(255,255,255,.95)} .duel-sound.on .sw::before{opacity:1} .duel-sound.on .sw::after{left:calc(var(--sw)*.46 + 4px)}
+.duel-btns{display:flex;gap:16px} .duel-btns button{display:grid;justify-items:center;gap:9px;padding:0;border:0;background:none;color:var(--ink);font:900 17px/1 var(--dots);cursor:pointer;touch-action:none}
+.duel-btns button:nth-child(1){margin-top:44px} .duel-btns button:nth-child(2){margin-top:22px}
+.duel-btns i{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#E9ECED 0 48%,transparent 50%),linear-gradient(145deg,#FFF,#CCD2D6);box-shadow:-4px -4px 9px #fff,5px 7px 13px rgba(28,40,56,.32),inset 1px 1px 1px #fff;transition:box-shadow .07s,scale .07s}
+.duel-btns .in i,.duel-btns button:active i{scale:.95;box-shadow:inset 4px 5px 9px rgba(28,40,56,.3),inset -3px -3px 6px #fff}
+:not(.js)>body #play{display:none}
+.arcade-info p{font-size:19px;line-height:1.5} .arcade-info dl{margin:26px 0 0}
+.arcade-info dl div{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:center;margin-bottom:13px} .arcade-info dt{display:flex;gap:6px} .arcade-info dd{margin:0;color:var(--soft);font-size:16px;line-height:1.35}
+kbd{display:inline-grid;place-items:center;min-width:38px;height:36px;padding:0 10px;border-radius:10px;background:var(--plate);box-shadow:-3px -3px 6px #fff,3px 4px 8px rgba(28,40,56,.24),inset 1px 1px 0 #fff;font:900 18px/1 var(--dots)}
+
+@media (max-width:1100px){.arcade{grid-template-columns:minmax(0,1fr)} .arcade-info dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 26px}}
+@media (max-width:640px){
+  .arcade{margin-inline:-10px;margin-top:28px} .duel{padding:10px} .duel-screen{padding:8px} .arcade-info{padding-inline:10px}
+  .duel-deck{grid-template-columns:auto 1fr;gap:18px 8px;padding:18px 4px 8px} .duel-pad{width:clamp(118px,35vw,140px);height:auto;aspect-ratio:1} .duel-btns{grid-area:1/2;justify-self:end;gap:9px} .duel-btns i{width:clamp(48px,14.500vw,60px);height:auto;aspect-ratio:1} .duel-btns button{font-size:14px}
+  .duel-mid{grid-column:1/-1} .duel-grille{display:none} .duel-row{gap:30px}
+}
+@media (pointer:coarse){.arcade-info dl{display:none}}
+/* Celular acostado: mando a la izquierda, pantalla al centro, botones a la derecha */
+@media (max-height:520px) and (orientation:landscape){
+  .duel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center;max-width:none;padding:10px 14px} .duel-screen{padding:8px;grid-area:1/2;justify-self:center;width:min(100%,calc((100vh - 150px)*1.7778))}
+  .duel-deck{display:contents} .duel-pad{grid-area:1/1;width:116px;height:116px} .duel-mid{grid-area:2/1/3/4} .duel-grille{display:none} .duel-btns{grid-area:1/3;flex-direction:column-reverse;gap:8px} .duel-btns button:nth-child(n){margin:0;gap:4px;font-size:14px} .duel-btns i{width:48px;height:48px}
+}
 @media (max-width:1160px){.menu a{padding-inline:11px} .menu{font-size:21px}}
 @media (max-width:1040px){.menu{display:none} .menu-sm{display:block}
   .console{grid-template-columns:216px minmax(0,1fr);gap:20px} .fader-row{gap:12px} .stops a{font-size:20px} .cards{gap:14px}}
