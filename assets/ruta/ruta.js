@@ -113,6 +113,8 @@
     g.imageSmoothingEnabled = k < .7; g.globalAlpha = alpha === undefined ? 1 : alpha; var sh = max(1, a[3] * vis);
     if (flip) { g.save(); g.translate(R(left * 2 + w) / 2, 0); g.scale(-1, 1); g.drawImage(IMG.sprites, a[0], a[1], a[2], sh, -w / 2, R(top), w, h * vis); g.restore(); } else g.drawImage(IMG.sprites, a[0], a[1], a[2], sh, R(left), R(top), w, h * vis); g.globalAlpha = 1;
   }
+  // El suelo de cada vehículo es la última fila de sus llantas: así ninguno flota
+  Object.keys(ATLAS.s).forEach(function (n) { if (/^(c\d[ab]\d|r\d|t\d|taxS|vanS)$/.test(n)) ATLAS.s[n][5] = ATLAS.s[n][3] - 1; });
   var OFF = 8.4, sx = [], sy = [], sc = [], cx = [], clips = [], hz = [];
   function ease(f) { return f * f * (3 - 2 * f); }
   /* Pinta el mundo visto desde detrás de la posición z, x */
@@ -153,7 +155,7 @@
       var i = v.b + n, s = S[i]; if (!s) continue; var al = 1 - Math.pow(hz[n], 1.4) * .92, o = shift(i), out = v.fk && s.fork !== undefined ? abs(o) : 0; if (n < 2 && (n - v.fr) * L < 1.5) continue;
       if (s.cable && S[i + 1] && S[i + 1].cable) for (var d = -1; d < 2; d += 2) { var xa = sx[n] + d * 6.6 * sc[n], xb = sx[n + 1] + d * 6.6 * sc[n + 1], ya = sy[n] - s.cable * sc[n], yb = sy[n + 1] - S[i + 1].cable * sc[n + 1], w = max(1, .22 * sc[n]); g.strokeStyle = '#d8442e'; g.globalAlpha = al; g.lineWidth = w; g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.lineWidth = max(1, w * .5); g.beginPath(); g.moveTo(xa, sy[n] - 1.1 * sc[n]); g.lineTo(xb, sy[n + 1] - 1.1 * sc[n + 1]); g.moveTo(xa, min(clips[n], sy[n])); g.lineTo(xa, ya); g.stroke(); g.globalAlpha = 1; }
       s.o.forEach(function (q) { if (q.got) return; var x = sx[n] + (q.x + (out ? (q.x > 0 ? out : q.x < 0 ? -out : 0) : o)) * sc[n], bob = q.gem ? sin(clock * .1 + i) * .12 * sc[n] : 0; sprite(q.id, x, sy[n] - bob, sc[n], q.flip, clips[n], al, q.s); });
-      (by[n] || []).forEach(function (c) { var u = c.z / L - i, z = max(1, (n + u - v.fr) * L), k = v.F / z, x = 160 + (cx[n] + (cx[n + 1] - cx[n]) * u + c.x + o - v.x) * k, y = v.hor + (v.cy - (s.y + (S[i + 1].y - s.y) * u)) * k; if (z < 2.4) return; g.fillStyle = 'rgba(8,10,18,' + (.4 * al) + ')'; g.fillRect(x - 1.05 * k * (c.side ? 2.2 : 1), min(clips[n], y) - .12 * k, 2.1 * k * (c.side ? 2.2 : 1), max(1, .2 * k)); sprite(c.id, x, y, k, c.flip, clips[n], al, 1); });
+      (by[n] || []).forEach(function (c) { var u = c.z / L - i, z = max(1, (n + u - v.fr) * L), k = v.F / z, x = 160 + (cx[n] + (cx[n + 1] - cx[n]) * u + c.x + o - v.x) * k, y = v.hor + (v.cy - (s.y + (S[i + 1].y - s.y) * u)) * k; if (z < 2.4) return; if (y <= clips[n] + 1) { g.fillStyle = 'rgba(6,8,16,' + (.55 * al) + ')'; g.fillRect(x - .92 * k * (c.side ? 2.1 : 1), y - .26 * k, 1.84 * k * (c.side ? 2.1 : 1), max(1, .3 * k)); } sprite(c.id, x, y, k, c.flip, clips[n], al, 1); });
     }
   }
   function mini(T, x, y, w, h, me, cars, big) {   // mapa de la pista
@@ -211,7 +213,7 @@
     // cruces
     for (j = i; j < i + 34; j++) if (S[j] && S[j].cross && !S[j].sent) { S[j].sent = 1; var dir = rand() < .5 ? 1 : -1; foes.push({ z: j * L + 2, x: -dir * 15, v: 0, vx: dir * 13, id: S[j].cross === 'taxi' ? 'taxS' : 'vanS', flip: dir > 0, side: 1, cross: 1, dot: '#fff' }); }
   }
-  function dust(c) { if (clock % 2) return; for (var i = -1; i < 2; i += 2) parts.push({ x: 160 + me.px + i * 34 + (rand() - .5) * 8, y: 158, vx: i * rand() * 1.6 - me.lat * .06, vy: -.5 - rand(), t: 16, c: c, r: 2 + rand() * 3 }); }
+  function dust(c) { if (clock % 2) return; for (var i = -1; i < 2; i += 2) parts.push({ x: 160 + me.px + i * 34 + (rand() - .5) * 8, y: 163, vx: i * rand() * 1.6 - me.lat * .06, vy: -.5 - rand(), t: 16, c: c, r: 2 + rand() * 3 }); }
   function rivals() {
     var S = T.s, mi = me.z / L | 0;
     foes.forEach(function (c) {
@@ -252,11 +254,20 @@
   function clockText(t) { var m = t / 60 | 0, s = t % 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
 
   /* ══ 5. PANTALLAS ══ */
+  /* Tu auto en dos partes: las llantas pegadas al camino y girando, y la carrocería que se mece encima */
+  var TIRES = [[[3, 16], [-16, 16]], [[6, 15], [-24, 15]], [[23, 19]]], roll = 0,
+    SHADE = [[[3, -14], [3, 1], [20, 1], [-20, 1], [-3, 1], [-3, -14]], [[4, -16], [5, 1], [22, 1], [-28, -2], [-12, -2], [-10, -16]], [[4, -30], [22, 1], [43, 1], [-22, -8], [-8, -10], [-6, -24]]],
+    PIPES = [[[-17, -6], [16, -6]], [[0, -7], [31, -8]], [[18, -10], [45, -13]]];
   function player(x, y, o) {
-    var a = abs(o.yaw), f = o.yaw > 0, id = 'c' + o.car + (o.brake ? 'b' : 'a') + (a > .62 ? 2 : a > .2 ? 1 : 0), roll = clamp(o.lat || 0, -14, 14) * .0032, bump = o.v > 4 ? (sin(clock * .9) * .6 | 0) + (o.rough ? (rand() - .5) * 3 : 0) : 0; if (o.spin > 0) { var q = (o.spin / 5 | 0) % 8; id = 'c' + o.car + 'a' + [0, 1, 2, 2, 1, 0, 1, 2][q]; f = q > 3; }
-    g.fillStyle = 'rgba(8,10,18,.42)'; g.beginPath(); g.ellipse(x, y - 2, 47, 5, 0, 0, 7); g.fill();
-    if (o.burn) for (var i = -1; i < 2; i += 2) { var l = 12 + rand() * 12, turn = a > .62 ? 2 : a > .2 ? 1 : 0, X = x + i * (15 - turn * 3.4) + (f ? 1 : -1) * turn * 4; g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(X - 5, y - 13); g.lineTo(X + 5, y - 13); g.lineTo(X + i * 2, y - 13 + l); g.fill(); g.fillStyle = '#d8fbff'; g.beginPath(); g.moveTo(X - 2.5, y - 13); g.lineTo(X + 2.5, y - 13); g.lineTo(X + i, y - 13 + l * .6); g.fill(); }
-    g.save(); g.translate(x, y + bump); g.rotate(roll); sprite(id, 0, 0, 44, f); g.restore();
+    var a = abs(o.yaw), f = o.yaw > 0, t = a > .62 ? 2 : a > .2 ? 1 : 0; if (o.spin > 0) { var q = (o.spin / 5 | 0) % 8; t = [0, 1, 2, 2, 1, 0, 1, 2][q]; f = q > 3; }
+    var s = ATLAS.s['c' + o.car + (o.brake && !o.spin ? 'b' : 'a') + t], w = s[2], h = s[3], cut = 13, left = -s[4], i, k, bump = o.v > 4 ? (sin(clock3 * .55) > .55 ? -1 : 0) + (o.rough ? -(rand() * 3 | 0) : 0) : 0; roll += (clamp(o.lat || 0, -14, 14) * .0028 - roll) * .2;
+    x = R(x); y = R(y); g.save(); g.translate(x, y); if (f) g.scale(-1, 1); g.imageSmoothingEnabled = false;
+    // sombra: pegada a las llantas, más oscura debajo del auto
+    var P = SHADE[t], shade = function (c, e) { g.fillStyle = c; g.beginPath(); P.forEach(function (p, n) { g.lineTo(left + (p[0] < 0 ? w + p[0] : p[0]) + (n < 2 ? -e : e), p[1] + (p[1] > -11 ? e * .4 : 0)); }); g.fill(); }; shade('rgba(6,8,16,.26)', 5); shade('rgba(6,8,16,.6)', 0);
+    g.drawImage(IMG.sprites, s[0], s[1] + h - cut, w, cut, left, 1 - cut, w, cut);
+    if (o.v > 1) TIRES[t].forEach(function (b) { var bx = b[0] < 0 ? w + b[0] - 3 : b[0]; for (k = 0; k < 3; k++) { i = (clock3 * (o.v > 30 ? 1.7 : .6) + k * 3.4) % 10 | 0; g.fillStyle = 'rgba(190,200,210,' + (i > 7 ? .1 : .24) + ')'; g.fillRect(left + bx + 1, -9 + i, b[1] - 3, 1); } });
+    if (o.burn) for (i = -1; i < 2; i += 2) { var m = 9 + rand() * 11, E = PIPES[t][i < 0 ? 0 : 1], X = E[0], Y = E[1]; g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(X - 5, Y); g.lineTo(X + 5, Y); g.lineTo(X + i * 2, Y + m); g.fill(); g.fillStyle = '#d8fbff'; g.beginPath(); g.moveTo(X - 2.5, Y); g.lineTo(X + 2.5, Y); g.lineTo(X + i, Y + m * .6); g.fill(); }
+    g.translate(0, -cut); g.rotate(f ? -roll : roll); g.drawImage(IMG.sprites, s[0], s[1], w, h - cut + 1, left, 1 - h + cut + bump, w, h - cut + 1); g.restore();
   }
   function weather(Z, v) {
     var i, r, n, x, y; if (Z.dark) { var l = g.createRadialGradient(160, 118, 12, 160, 128, 165); l.addColorStop(0, 'rgba(255,240,200,.10)'); l.addColorStop(.5, 'rgba(6,10,24,.12)'); l.addColorStop(1, 'rgba(6,10,24,.66)'); g.fillStyle = l; g.fillRect(0, 0, W, H); }
