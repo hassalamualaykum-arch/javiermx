@@ -211,20 +211,20 @@
     var box = viewer.querySelector('.scene').getBoundingClientRect(), wide = Math.max(box.width, box.height * 1.6); // object-fit: cover, pegada a la derecha
     viewer.style.setProperty('--cut', box.width - (1 - NOSE) * wide + 'px');
   }
+  // n = -1: todos apagados. El polvo se suelta y la foto se queda.
   function pick(n) {
-    if (n === now && topics[n].classList.contains('on')) return;
     now = n;
     topics.forEach(function (x, i) { x.classList.toggle('on', i === n); x.querySelector('button').setAttribute('aria-pressed', i === n); });
-    faces.forEach(function (im) { im.classList.toggle('on', im.dataset.face === topics[n].dataset.face); });
+    if (n >= 0) faces.forEach(function (im) { im.classList.toggle('on', im.dataset.face === topics[n].dataset.face); });
   }
   function step(jump) {
     t += .016;
     ry += (mouse.tx * .7 + Math.sin(t * .35) * .22 - ry) * .05; rx += (mouse.ty * .4 - rx) * .05;
-    var cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), goal = shapes[now];
+    var cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), goal = shapes[now], loose = now < 0;
     ctx.clearRect(0, 0, cv.width, cv.height);
     for (var i = 0; i < N; i++) {
-      var d = dots[i], g = goal[i];
-      var gx = d.free ? d.fx + Math.sin(t * .3 + d.p) * .05 : g[0] * .82, gy = d.free ? d.fy + Math.cos(t * .25 + d.p) * .05 : g[1] * .82, gz = d.free ? d.fz : g[2];
+      var d = dots[i], air = d.free || loose, g = air ? null : goal[i];
+      var gx = air ? d.fx + Math.sin(t * .3 + d.p) * .05 : g[0] * .82, gy = air ? d.fy + Math.cos(t * .25 + d.p) * .05 : g[1] * .82, gz = air ? d.fz : g[2];
       if (jump) { d.x = gx; d.y = gy; d.z = gz; }
       else {
         d.vx = (d.vx + (gx - d.x) * d.k) * .88; d.vy = (d.vy + (gy - d.y) * d.k) * .88; d.vz = (d.vz + (gz - d.z) * d.k) * .88;
@@ -239,30 +239,20 @@
     }
     ctx.globalAlpha = 1;
   }
-  resize(); now = -1; pick(0); settle();
+  resize(); pick(0); settle();
+  // Cada interruptor solo responde a quien lo presiona: enciende el suyo, apaga el anterior, y otro toque lo apaga
+  topics.forEach(function (el, n) { el.querySelector('button').addEventListener('click', function () { pick(n === now ? -1 : n); if (still) step(true); }); });
   if (still) {
     var redraw = function () { resize(); settle(); step(true); }; redraw(); addEventListener('resize', redraw);
-    topics.forEach(function (el, n) { el.querySelector('button').addEventListener('click', function () { pick(n); step(true); }); });
     return;
   }
   addEventListener('resize', function () { resize(); settle(); });
-  var raf = 0, auto = 0, used = false;
+  var raf = 0;
   function loop() { step(false); raf = requestAnimationFrame(loop); }
   new IntersectionObserver(function (en) {
-    var on = en[en.length - 1].isIntersecting; cancelAnimationFrame(raf); clearInterval(auto);
-    if (!on) return;
-    raf = requestAnimationFrame(loop);
-    // Avanza solo hasta que alguien toca un botón; desde ahí manda la persona
-    if (!used) auto = setInterval(function () { pick((now + 1) % topics.length); }, 7000);
+    var on = en[en.length - 1].isIntersecting; cancelAnimationFrame(raf);
+    if (on) raf = requestAnimationFrame(loop);
   }, { threshold: .25 }).observe(cv);
-  topics.forEach(function (el, n) {
-    var go = function () { used = true; clearInterval(auto); pick(n); }, wait;
-    el.addEventListener('click', go);
-    el.querySelector('button').addEventListener('focus', go);
-    // Con mouse basta pasar por encima; la pausa corta evita que cambie al ir de paso
-    el.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') wait = setTimeout(go, 170); });
-    el.addEventListener('pointerleave', function () { clearTimeout(wait); });
-  });
   viewer.addEventListener('pointermove', function (ev) {
     var r = cv.getBoundingClientRect(), m = Math.min(r.width, r.height);
     mouse.x = (ev.clientX - r.left - r.width / 2) / m; mouse.y = (ev.clientY - r.top - r.height / 2) / m;

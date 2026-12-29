@@ -127,7 +127,10 @@ body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .say p{max-width:30ch;margin:0 0 .7em;font-size:clamp(25px,3.3vw,44px);line-height:1.22;letter-spacing:-.03em;font-weight:500}
 .say p + p{max-width:52ch;font-size:clamp(19px,1.7vw,22px);line-height:1.5;letter-spacing:-.01em;font-weight:400}
 /* Visor: la foto ocupa todo el panel y un vidrio sin bordes la corta en seco a la altura de la nariz (--cut lo pone art.js) */
-.viewer{--cut:78%;position:relative;z-index:0;display:flex;align-items:center;min-height:clamp(600px,56vw,720px);margin-top:clamp(56px,8vw,110px);background:#5b5e60;box-shadow:var(--up)}
+.viewer{--cut:78%;position:relative;z-index:0;display:flex;align-items:center;min-height:clamp(600px,56vw,720px);background:#5b5e60}
+/* La foto va metida en el aparato: mismo marco que la perilla, y sombra hacia adentro en el borde */
+.bezel{margin-top:clamp(56px,8vw,110px);padding:22px;background:linear-gradient(135deg,rgba(240,242,243,.55),rgba(228,231,233,.4));border:1px solid rgba(255,255,255,.8);box-shadow:var(--up)}
+.viewer::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(12,14,16,.55),inset 0 3px 14px rgba(12,14,16,.5),inset 3px 0 12px rgba(12,14,16,.16),0 1px 0 #fff}
 .scene{position:absolute;inset:0;z-index:-2;overflow:hidden}
 /* Cambio de foto: la nueva entra desenfocada y toma foco encima de la anterior, que espera debajo hasta quedar tapada */
 .scene img{position:absolute;inset:0;width:100%;max-width:none;height:100%;object-fit:cover;object-position:100% 30%;opacity:0;filter:blur(22px);transform:scale(1.06);transition:opacity 0s .75s,filter .5s,transform 0s .75s}
@@ -141,7 +144,7 @@ body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .slab::after{opacity:.34;-webkit-mask:linear-gradient(90deg,rgba(0,0,0,.2),#000 75%);mask:linear-gradient(90deg,rgba(0,0,0,.2),#000 75%)}
 .topics{width:52%;padding:clamp(32px,3.2vw,46px) 0 clamp(26px,2.6vw,38px) clamp(40px,4.4vw,58px)}
 .topics h3{margin-bottom:6px;font-size:23px}
-.topic{padding:clamp(12px,1.25vw,18px) 0;cursor:pointer}
+.topic{padding:clamp(12px,1.25vw,18px) 0}
 .topic h4{font-size:inherit}
 .topic button{padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:900 clamp(26px,2.7vw,37px)/1 var(--dots);letter-spacing:-.055em;transition:font-weight .5s,color .4s}
 /* Interruptor: riel hundido y tapa levantada. Al encender, el riel se vuelve pantalla y prende su luz */
@@ -156,7 +159,9 @@ body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .topic button:active .sw::after{filter:brightness(.95)}
 .topic-text p{margin:7px 0 0;max-width:38ch;font-size:17px;line-height:1.5;color:var(--ink);transition:color .4s}
 .js .topic:not(.on) button{font-weight:650;color:#454C52}
-.js .topic:not(.on) p{color:#596066}
+/* El texto de cada tema aparece al encender su interruptor. Su lugar queda reservado para que nada brinque */
+.js .topic-text p{min-height:4.5em;transition:opacity .45s,filter .45s}
+.js .topic:not(.on) .topic-text{visibility:hidden;transition:visibility 0s .3s} .js .topic:not(.on) p{opacity:0;filter:blur(9px);transition-duration:.25s}
 .dust{position:absolute;z-index:-1;pointer-events:none;right:0;top:0;width:55%;height:100%;-webkit-mask:linear-gradient(90deg,transparent,#000 22%);mask:linear-gradient(90deg,transparent,#000 22%)}
 
 /* ── Consola del blog ── */
@@ -371,7 +376,7 @@ textarea.input{resize:vertical}
   .print{position:relative;left:0;bottom:0;width:100%;height:auto;margin-top:26px;padding:10px 10px 0} .print-photo{flex:none;aspect-ratio:1.45}
   .tape{width:84px;height:27px}.t1{left:-26px}.t2{right:-26px}.t3{left:-26px}.t4{right:-26px}
   /* Pantalla angosta: la foto con su vidrio arriba y los temas abajo */
-  .viewer{display:block;min-height:0;background:var(--plate)}
+  .bezel{padding:12px} .viewer{display:block;min-height:0;background:var(--plate)}
   .scene{position:relative;inset:auto;z-index:0;height:min(80vw,560px)}
   .slab{z-index:1;bottom:auto;height:min(80vw,560px);background:linear-gradient(90deg,rgba(231,234,236,.42),rgba(231,234,236,.16))}
   .topics{width:auto;padding:20px 20px 12px} .topics h3{font-size:19px} .topic{padding:10px 0} .topic{--sw:54px;--gap:13px} .topic button{font-size:clamp(17px,5.1vw,34px);width:100%} .dust{z-index:2;width:100%;height:min(80vw,560px);-webkit-mask:none;mask:none}

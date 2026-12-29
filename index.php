@@ -134,6 +134,7 @@ require __DIR__ . '/partials/header.php';
 // Foto de cada tema. Las tres están preparadas con la nariz a la misma altura, donde corta el vidrio.
 $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 => 'javier-1.webp'];
 ?>
+<div class="bezel">
 <div class="viewer">
 <div class="scene">
 <?php foreach ([1, 2, 3] as $n): ?>
@@ -150,6 +151,7 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 <div class="topic-text"><p><?= e(setting("focus_{$i}_desc")) ?></p></div>
 </div>
 <?php endfor; ?>
+</div>
 </div>
 </div>
 </section>
