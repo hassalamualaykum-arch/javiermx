@@ -154,10 +154,29 @@
     for (n = FAR - 1; n >= 0; n--) {
       var i = v.b + n, s = S[i]; if (!s) continue; var al = 1 - Math.pow(hz[n], 1.4) * .92, o = shift(i), out = v.fk && s.fork !== undefined ? abs(o) : 0; if (n < 2 && (n - v.fr) * L < 1.5) continue;
       if (s.cable && S[i + 1] && S[i + 1].cable) for (var d = -1; d < 2; d += 2) { var xa = sx[n] + d * 6.6 * sc[n], xb = sx[n + 1] + d * 6.6 * sc[n + 1], ya = sy[n] - s.cable * sc[n], yb = sy[n + 1] - S[i + 1].cable * sc[n + 1], w = max(1, .22 * sc[n]); g.strokeStyle = '#d8442e'; g.globalAlpha = al; g.lineWidth = w; g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.lineWidth = max(1, w * .5); g.beginPath(); g.moveTo(xa, sy[n] - 1.1 * sc[n]); g.lineTo(xb, sy[n + 1] - 1.1 * sc[n + 1]); g.moveTo(xa, min(clips[n], sy[n])); g.lineTo(xa, ya); g.stroke(); g.globalAlpha = 1; }
-      s.o.forEach(function (q) { if (q.got) return; var x = sx[n] + (q.x + (out ? (q.x > 0 ? out : q.x < 0 ? -out : 0) : o)) * sc[n], bob = q.gem ? sin(clock * .1 + i) * .12 * sc[n] : 0; sprite(q.id, x, sy[n] - bob, sc[n], q.flip, clips[n], al, q.s); });
-      (by[n] || []).forEach(function (c) { var u = c.z / L - i, z = max(1, (n + u - v.fr) * L), k = v.F / z, x = 160 + (cx[n] + (cx[n + 1] - cx[n]) * u + c.x + o - v.x) * k, y = v.hor + (v.cy - (s.y + (S[i + 1].y - s.y) * u)) * k; if (z < 2.4) return; if (y <= clips[n] + 1) { g.fillStyle = 'rgba(6,8,16,' + (.55 * al) + ')'; g.fillRect(x - .92 * k * (c.side ? 2.1 : 1), y - .26 * k, 1.84 * k * (c.side ? 2.1 : 1), max(1, .3 * k)); } sprite(c.id, x, y, k, c.flip, clips[n], al, 1); });
+      s.o.forEach(function (q) { if (q.got) return; var x = sx[n] + (q.x + (out ? (q.x > 0 ? out : q.x < 0 ? -out : 0) : o)) * sc[n]; if (n < 60 && sy[n] <= clips[n] + 2 && FLAT.test(q.id)) flatShadow(q.id, x, sy[n], sc[n], q.flip, q.s, al); var bob = q.gem ? sin(clock * .1 + i) * .12 * sc[n] : 0; sprite(q.id, x, sy[n] - bob, sc[n], q.flip, clips[n], al, q.s); });
+      (by[n] || []).forEach(function (c) { var u = c.z / L - i, z = max(1, (n + u - v.fr) * L), k = v.F / z, x = 160 + (cx[n] + (cx[n + 1] - cx[n]) * u + c.x + o - v.x) * k, y = v.hor + (v.cy - (s.y + (S[i + 1].y - s.y) * u)) * k; if (z < 2.4) return; if (y <= clips[n] + 1) { if (c.side) carShadow(x, y, k, z, 0, 2, 1.6, c.id === 'vanS' ? 2 : 1.4, al); else carShadow(x, y, k, z, 0, .9, 3.4, { t0: 2, t1: 1.6, t2: 1.7 }[c.id] || 1.2, al); } sprite(c.id, x, y, k, c.flip, clips[n], al, 1); });
     }
   }
+  /* ── Luz: cada zona tiene su sol. Las sombras son la forma real de cada cosa, proyectada sobre el camino ──
+     [hacia la derecha, hacia adelante, fuerza] por cada metro de altura. En el atardecer el sol está en el cielo y la sombra gira con él */
+  var SUN = { coast: [.62, -.2, .46], forest: [.2, -.12, .34], trail: [.2, -.12, .34], lake: [.6, -.2, .34], ice: [.6, -.2, .34], port: [.4, -.15, .38], storm: [.12, -.08, .5], city: [.1, -.08, .55], volcano: [.1, -.08, .5] }, sun = [0, 0, 0];
+  function light(z) {
+    var S = SUN[z]; if (!S) { var x = z === 'desert' || z === 'canyon' ? 330 : 512, a = (x - 160 - world.pan) / 1024 * 2 * PI; S = [-sin(a) * 1.05, -.3 - max(0, cos(a)) * .5, .44]; }
+    for (var i = 0; i < 3; i++) sun[i] += (S[i] - sun[i]) * (sun[2] ? .08 : 1);
+  }
+  function hull(p) { p.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); var half = function (q) { var h = []; q.forEach(function (c) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (c[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (c[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(c); }); h.pop(); return h; }; return half(p).concat(half(p.slice().reverse())); }
+  function carShadow(x, y, k, z, yaw, wide, long, tall, al) {   // x, y = donde pisan las llantas traseras; k = pixeles por metro ahí
+    var pts = [], C = cos(yaw), N = sin(yaw), wx = (x - 160) / k, at = function (X, Z, h) { var rx = X * C - Z * N + h * sun[0], rz = Z * C + X * N + h * sun[1], q = k * z / max(1, z + rz); return [160 + (wx + rx) * q, y + CAM * (q - k)]; };
+    [[wide, -.3, long, .12], [wide, -.3, long, tall * .58], [wide * .74, long * .12, long * .6, tall]].forEach(function (b) { [-1, 1].forEach(function (d) { pts.push(at(d * b[0], b[1], b[3]), at(d * b[0], b[2], b[3])); }); });
+    g.fillStyle = 'rgba(8,10,22,' + sun[2] * al + ')'; g.beginPath(); hull(pts).forEach(function (p) { g.lineTo(p[0], p[1]); }); g.fill();
+    var a = at(-wide * .97, 0, 0), b = at(wide * .97, 0, 0); g.fillStyle = 'rgba(4,5,12,' + .6 * al + ')'; g.beginPath(); g.moveTo(a[0], a[1] + .02 * k); g.lineTo(b[0], b[1] + .02 * k); g.lineTo(b[0], b[1] - .34 * k); g.lineTo(a[0], a[1] - .34 * k); g.fill();
+  }
+  function flatShadow(id, x, y, sc, flip, s, al) {              // árboles, letreros y rocas: su silueta acostada en el suelo
+    var a = ATLAS.s[id]; if (!a || sc < 3) return; var m = (s || 1) / a[6], k = m * sc, up = sun[0] * k, dn = (.32 - sun[1] * 1.6) * CAM * sc * sc / (world.v.F) * m, d = flip ? -1 : 1;
+    g.save(); g.globalAlpha = sun[2] * al * .85; g.transform(k * d, 0, -up, -dn, x, y); g.imageSmoothingEnabled = true; g.drawImage(IMG.black, a[0], a[1], a[2], a[5], -a[4], -a[5], a[2], a[5]); g.restore();
+  }
+  var FLAT = /^(palm|sag|pine|snow|oak|rock|mesa|ramen|hotel|surf|cafe|chev|lamp|lava|log|nitro|fork|stand|box)/;
   function mini(T, x, y, w, h, me, cars, big) {   // mapa de la pista
     var p = T.pts, a = [1e9, 1e9], b = [-1e9, -1e9]; p.concat(T.alt ? T.alt.p : []).forEach(function (q) { for (var i = 0; i < 2; i++) { a[i] = min(a[i], q[i]); b[i] = max(b[i], q[i]); } }); var k = min(w / (b[0] - a[0]), h / (b[1] - a[1])), ox = x + (w - (b[0] - a[0]) * k) / 2, oy = y + (h - (b[1] - a[1]) * k) / 2, at = function (q) { return [ox + (q[0] - a[0]) * k, oy + (q[1] - a[1]) * k]; };
     var path = function (p, loop, c, lw, dash) { g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = g.lineCap = 'round'; g.setLineDash(dash || []); g.beginPath(); p.forEach(function (q, i) { if (i % 3 && i < p.length - 1) return; var r = at(q); i ? g.lineTo(r[0], r[1]) : g.moveTo(r[0], r[1]); }); if (loop) g.closePath(); g.stroke(); g.setLineDash([]); };
@@ -172,7 +191,7 @@
   function track(i) { return cache[i] || (cache[i] = build(MAPS[i])); }
   function say(s, t) { note = s; noteT = t || 90; }
   function start(i) {
-    delete cache[i]; T = track(i); var m = T.m; me = { z: 30, x: -2.2, v: 0, lat: 0, st: 0, nitro: 35, spin: 0, drift: 0, burn: 0, yaw: 0, dot: CARS[car].hue, px: 0, gas: 0, slow: 0 }; foes = []; parts = [];
+    delete cache[i]; T = track(i); var m = T.m; me = { z: 30, x: -2.2, v: 0, lat: 0, st: 0, nitro: 35, spin: 0, drift: 0, burn: 0, yaw: 0, dot: CARS[car].hue, px: 0, trail: [], gas: 0, slow: 0 }; foes = []; parts = [];
     var ids = [['r0', '#fff'], ['r1', '#3ddc84'], ['r2', '#ff9a3c'], ['r3', '#4fe0ea'], ['c0a0', '#ff4a34'], ['c1a0', '#3f8cff'], ['c2a0', '#ffc531']].filter(function (q) { return q[0] !== 'c' + car + 'a0'; }), n = m.volta ? 6 : 7; ids = ids.concat([['r0', '#fff']]);
     for (var k = 0; k < 7; k++) { var v = m.volta && k === 6, id = ids[k % ids.length]; foes.push({ z: 38 + k * 8, x: k % 2 ? 2.3 : -2.3, v: 0, id: v ? 'c3a0' : id[0], dot: v ? '#a06bff' : id[1], volta: v, race: 1, lane: k % 2 ? 2.3 : -2.3, base: v ? 64.5 + m.diff * .35 : 50 + k * 1.9 + m.diff * .7, r: rand() }); }
     for (k = 0; k < m.cars; k++) { var tot = T.finish * L; foes.push({ z: 420 + (tot - 700) * (k + rand() * .5) / m.cars, x: k % 2 ? 2.6 : -2.6, v: 26, id: m.z[0][0] === 'city' ? (k % 2 ? 't1' : 't0') : ['t0', 't2', 't1'][k % 3], lane: k % 2 ? 2.6 : -2.6, base: 25 + rand() * 6, r: rand() }); }
@@ -199,7 +218,7 @@
     var want = steer * C.grip * (me.drift ? 1.5 : 1); me.st += (want - me.st) * (.16 * slip + .015); var bite = min(1, me.v / 26);
     me.lat = me.st * 14.5 * bite * (.45 + .55 * slip) - s.k * me.v * me.v * .235 * (me.drift ? .8 : 1) / (.72 + .28 * C.grip); if (me.spin > 0) { me.spin--; me.lat *= .2; if (me.v < 6 && gas) me.v = 6; }
     me.x += me.lat / 60; me.x = clamp(me.x, -15 - split, 15 + split); me.z += me.v / 60; world.pan += s.k * me.v * .42 + me.lat * .006; me.gas = gas; me.brake = brake;
-    var yaw = me.st * .75 + s.k * 34 + (me.drift ? steer * .7 : 0); me.yaw += (yaw - me.yaw) * .2;
+    var yaw = me.st * .38 + s.k * 8 + (me.drift ? steer * .5 : 0); me.yaw += (yaw - me.yaw) * .2;
     if (abs(s.k) > .0085 && me.v > 50 && clock % 11 === 0) api.hiss(.09, .035, 5600);
     // lo que hay entre la posición anterior y la nueva
     for (var j = i; j <= (me.z / L | 0); j++) { var q = S[j]; if (!q) break; if (j > i || !q.seen) {
@@ -208,8 +227,9 @@
       if (q.chk) { time += T.finish * L / T.pace / T.legs + 5; say('CHECKPOINT!', 100); api.beep(660, 660, .1, .06); setTimeout(function () { api.beep(990, 990, .22, .06); }, 110); } if (q.warn) { say({ sand: 'SAND AHEAD', rocks: 'FALLEN ROCKS', puddle: 'SHARP CURVE!', taxi: 'WATCH FOR TAXIS', wind: 'SIDE WIND', logs: 'LOGS ON THE ROAD', ice: 'ICE!', lava: 'LAVA! KEEP RIGHT', cross: 'CROSSING! LOOK', fork: 'PICK A SIDE' }[q.warn], 110); api.beep(880, 880, .08, .05); }
       if (q.lap && S[j - 1] && S[j - 1].lap !== q.lap) { say(q.lap === T.m.laps - 1 ? 'FINAL LAP!' : 'LAP ' + (q.lap + 1) + '/' + T.m.laps, 110); api.beep(520, 1040, .25, .06); }
       if (q.z !== stage) { stage = q.z; if (!q.lap && j > 12 && T.m.z.length > 1) say({ coast: 'COAST', desert: 'DESERT', forest: 'FOREST', lake: 'SNOW', city: 'CITY', bridge: 'THE BRIDGE', dawn: 'LAST ISLAND' }[stage] || '', 120); if (j > 12) music(stage); } } }
+    var hard = out > .5 || Z.bg === 'lake' || s.half < 4 || (inBad === 'sand' && rx > -.6); me.trail.unshift({ z: me.z, x: me.x, m: hard ? (Z.bg === 'lake' ? 'rgba(90,130,160,.42)' : 'rgba(50,30,18,.38)') : me.drift || (brake && me.v > 12) || boost > 60 || me.spin ? 'rgba(10,10,14,.6)' : Z.rain ? 'rgba(170,200,225,.26)' : 'rgba(10,10,14,.12)' }); while (me.trail.length > 2 && me.trail[me.trail.length - 2].z < me.z - 6 || me.trail.length > 90) me.trail.pop(); if (Z.rain && me.v > 20) dust('#a9c0d4');
     // bifurcación: el lado en el que vas es el camino que sigue
-    if (f && s.fork !== undefined) swap(f, me.x < 0 ? 'alt' : 'main'); var pass = T.forks.find(function (q) { return q.end > i && q.end <= (me.z / L | 0); }); if (pass) { me.x -= sd * OFF; pass.end = -1; T.forks = T.forks.filter(function (q) { return q.end >= 0; }); say(pass.on === 'alt' ? 'SHORTCUT!' : 'LONG WAY', 90); }
+    if (f && s.fork !== undefined) swap(f, me.x < 0 ? 'alt' : 'main'); var pass = T.forks.find(function (q) { return q.end > i && q.end <= (me.z / L | 0); }); if (pass) { me.x -= sd * OFF; me.trail.forEach(function (q) { q.x -= sd * OFF; }); pass.end = -1; T.forks = T.forks.filter(function (q) { return q.end >= 0; }); say(pass.on === 'alt' ? 'SHORTCUT!' : 'LONG WAY', 90); }
     // cruces
     for (j = i; j < i + 34; j++) if (S[j] && S[j].cross && !S[j].sent) { S[j].sent = 1; var dir = rand() < .5 ? 1 : -1; foes.push({ z: j * L + 2, x: -dir * 15, v: 0, vx: dir * 13, id: S[j].cross === 'taxi' ? 'taxS' : 'vanS', flip: dir > 0, side: 1, cross: 1, dot: '#fff' }); }
   }
@@ -255,19 +275,20 @@
 
   /* ══ 5. PANTALLAS ══ */
   /* Tu auto en dos partes: las llantas pegadas al camino y girando, y la carrocería que se mece encima */
-  var TIRES = [[[3, 16], [-16, 16]], [[6, 15], [-24, 15]], [[23, 19]]], roll = 0,
-    SHADE = [[[3, -14], [3, 1], [20, 1], [-20, 1], [-3, 1], [-3, -14]], [[4, -16], [5, 1], [22, 1], [-28, -2], [-12, -2], [-10, -16]], [[4, -30], [22, 1], [43, 1], [-22, -8], [-8, -10], [-6, -24]]],
-    PIPES = [[[-17, -6], [16, -6]], [[0, -7], [31, -8]], [[18, -10], [45, -13]]];
+  var TIRES = [[[3, 16], [-16, 16]], [[6, 15], [-24, 15]], [[23, 19]]], roll = 0, dip = 0, TURN = [0, .17, .36], HUB = [null, null, [26, 15]],
+    PIPES = [[[-17, -6], [16, -6]], [[0, -7], [31, -8]], [[18, -10], [45, -13]]], AXLE = [0, 7, 17];
+  function tracks(y) {                            // huellas: lo que las llantas acaban de pisar, en perspectiva con el camino
+    var z0 = FF / 44, cam = me.x - me.px / 44, p = me.trail; for (var d = -1; d < 2; d += 2) for (var i = 0; i < p.length - 1; i++) { var a = p[i], b = p[i + 1], za = z0 - (me.z - a.z), zb = z0 - (me.z - b.z); if (zb < 1.2 || !a.m) continue; var ka = FF / za, kb = FF / zb, xa = 160 + (a.x + d * .74 - cam) * ka, xb = 160 + (b.x + d * .74 - cam) * kb, ya = y + CAM * (ka - 44), yb = y + CAM * (kb - 44); g.fillStyle = a.m; g.beginPath(); g.moveTo(xa - .13 * ka, ya); g.lineTo(xa + .13 * ka, ya); g.lineTo(xb + .13 * kb, yb + 1); g.lineTo(xb - .13 * kb, yb + 1); g.fill(); }
+  }
   function player(x, y, o) {
-    var a = abs(o.yaw), f = o.yaw > 0, t = a > .62 ? 2 : a > .2 ? 1 : 0; if (o.spin > 0) { var q = (o.spin / 5 | 0) % 8; t = [0, 1, 2, 2, 1, 0, 1, 2][q]; f = q > 3; }
-    var s = ATLAS.s['c' + o.car + (o.brake && !o.spin ? 'b' : 'a') + t], w = s[2], h = s[3], cut = 13, left = -s[4], i, k, bump = o.v > 4 ? (sin(clock3 * .55) > .55 ? -1 : 0) + (o.rough ? -(rand() * 3 | 0) : 0) : 0; roll += (clamp(o.lat || 0, -14, 14) * .0028 - roll) * .2;
-    x = R(x); y = R(y); g.save(); g.translate(x, y); if (f) g.scale(-1, 1); g.imageSmoothingEnabled = false;
-    // sombra: pegada a las llantas, más oscura debajo del auto
-    var P = SHADE[t], shade = function (c, e) { g.fillStyle = c; g.beginPath(); P.forEach(function (p, n) { g.lineTo(left + (p[0] < 0 ? w + p[0] : p[0]) + (n < 2 ? -e : e), p[1] + (p[1] > -11 ? e * .4 : 0)); }); g.fill(); }; shade('rgba(6,8,16,.26)', 5); shade('rgba(6,8,16,.6)', 0);
+    var a = abs(o.yaw), f = o.yaw > 0, t = a > .6 ? 2 : a > .22 ? 1 : 0; if (o.spin > 0) { var q = (o.spin / 5 | 0) % 8; t = [0, 1, 2, 2, 1, 0, 1, 2][q]; f = q > 3; }
+    var s = ATLAS.s['c' + o.car + (o.brake && !o.spin ? 'b' : 'a') + t], w = s[2], h = s[3], cut = 13, left = -s[4], i, k, bump = o.v > 4 ? (sin(clock3 * .21) * sin(clock3 * .37) > .62 ? -1 : 0) + (o.rough ? -(rand() * 3 | 0) : 0) : 0; roll += (clamp(o.lat || 0, -14, 14) * .0028 - roll) * .2;
+    x = R(x); y = R(y); dip += ((o.brake ? 1.6 : o.burn ? -1.2 : 0) - dip) * .15; if (o.road) tracks(y); carShadow(x + (f ? -1 : 1) * AXLE[t], y, 44, FF / 44, (f ? 1 : -1) * -TURN[t], .9, 3.4, 1.2, 1); g.save(); g.translate(x, y); if (f) g.scale(-1, 1); g.imageSmoothingEnabled = false;
     g.drawImage(IMG.sprites, s[0], s[1] + h - cut, w, cut, left, 1 - cut, w, cut);
     if (o.v > 1) TIRES[t].forEach(function (b) { var bx = b[0] < 0 ? w + b[0] - 3 : b[0]; for (k = 0; k < 3; k++) { i = (clock3 * (o.v > 30 ? 1.7 : .6) + k * 3.4) % 10 | 0; g.fillStyle = 'rgba(190,200,210,' + (i > 7 ? .1 : .24) + ')'; g.fillRect(left + bx + 1, -9 + i, b[1] - 3, 1); } });
+    if (HUB[t] && o.v > 1) for (k = 0; k < 3; k++) { i = clock3 * 1.3 + k * 2.1; g.fillStyle = 'rgba(30,34,40,.85)'; g.fillRect(R(left + HUB[t][0] + cos(i) * 1.6), R(-HUB[t][1] + sin(i) * 4), 1, 2); }
     if (o.burn) for (i = -1; i < 2; i += 2) { var m = 9 + rand() * 11, E = PIPES[t][i < 0 ? 0 : 1], X = E[0], Y = E[1]; g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(X - 5, Y); g.lineTo(X + 5, Y); g.lineTo(X + i * 2, Y + m); g.fill(); g.fillStyle = '#d8fbff'; g.beginPath(); g.moveTo(X - 2.5, Y); g.lineTo(X + 2.5, Y); g.lineTo(X + i, Y + m * .6); g.fill(); }
-    g.translate(0, -cut); g.rotate(f ? -roll : roll); g.drawImage(IMG.sprites, s[0], s[1], w, h - cut + 1, left, 1 - h + cut + bump, w, h - cut + 1); g.restore();
+    g.translate(0, -cut - R(dip)); g.rotate(f ? -roll : roll); g.drawImage(IMG.sprites, s[0], s[1], w, h - cut + 2, left, 1 - h + cut + bump, w, h - cut + 2); g.restore();
   }
   function weather(Z, v) {
     var i, r, n, x, y; if (Z.dark) { var l = g.createRadialGradient(160, 118, 12, 160, 128, 165); l.addColorStop(0, 'rgba(255,240,200,.10)'); l.addColorStop(.5, 'rgba(6,10,24,.12)'); l.addColorStop(1, 'rgba(6,10,24,.66)'); g.fillStyle = l; g.fillRect(0, 0, W, H); }
@@ -281,10 +302,13 @@
     mini(T, 272, 22, 42, 34, me, foes.filter(function (c) { return c.race; }));
     if (noteT > 0 && note) { var w = note.length * 8 + 12; rect(160 - w / 2, 36, w, 15, /CHECK|GO|LAP|PASS|START|SHORT|FINISH/.test(note) ? 'rgba(12,16,26,.8)' : '#e2392a'); mid(note, 40, /CHECK|PERFECT|FINAL/.test(note) ? '#ffc531' : '#fff'); }
   }
+  function beams(y) {                             // de noche: faros sobre el camino y brillo rojo de las calaveras
+    var z0 = FF / 44, X = me.px / 44; g.globalCompositeOperation = 'lighter'; [-.6, .6].forEach(function (d) { for (var i = 0; i < 3; i++) { var za = z0 + 3.4, zb = z0 + 12 + i * 7, w = 1.5 + i * .5, ka = FF / za, kb = FF / zb; g.fillStyle = 'rgba(255,232,170,.075)'; g.beginPath(); g.moveTo(160 + (X + d - .3) * ka, y + CAM * (ka - 44)); g.lineTo(160 + (X + d + .3) * ka, y + CAM * (ka - 44)); g.lineTo(160 + (X + d + w) * kb, y + CAM * (kb - 44)); g.lineTo(160 + (X + d - w) * kb, y + CAM * (kb - 44)); g.fill(); } }); g.fillStyle = 'rgba(255,40,24,' + (me.brake ? .2 : .09) + ')'; g.beginPath(); g.ellipse(160 + me.px, y + 3, 46, 7, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+  }
   function raceView() {
-    var s = T.s[min(me.z / L | 0, T.s.length - 2)], Z = ZONES[s.z], cam = me.x * .86; world(T, me.z, cam, FF, shake ? (clock % 2 ? 1 : -1) * min(3, shake * .4) : 0); me.px = (me.x - cam) * 44;
-    var list = foes.map(function (c) { var d = c.side ? 0 : (c.lane - c.x) * .5 + T.s[clamp(c.z / L | 0, 0, T.s.length - 1)].k * 30; return { z: c.z, x: c.x, id: c.volta ? 'c3' + (c.v < c.base * .8 ? 'b' : 'a') + (abs(d) > .32 ? 1 : 0) : c.id, flip: c.side ? c.flip : c.volta && d > 0, side: c.side }; }), y = min(172, world.v.hor + CAM * 44 + 2);
-    things(list.filter(function (c) { return c.z > me.z - 1.2; })); player(160 + me.px, y, { car: car, yaw: me.yaw, brake: me.brake, v: me.v, burn: me.burn, spin: me.spin, lat: me.lat, rough: abs(me.x) > s.half + .5 && !s.fork });
+    var s = T.s[min(me.z / L | 0, T.s.length - 2)], Z = ZONES[s.z], cam = me.x - clamp(me.x * .3, -1.6, 1.6); world(T, me.z, cam, FF, shake ? (clock % 2 ? 1 : -1) * min(3, shake * .4) : 0); me.px = (me.x - cam) * 44;
+    var list = foes.map(function (c) { var d = c.side ? 0 : (c.lane - c.x) * .5 + T.s[clamp(c.z / L | 0, 0, T.s.length - 1)].k * 8; return { z: c.z, x: c.x, id: c.volta ? 'c3' + (c.v < c.base * .8 ? 'b' : 'a') + (abs(d) > .32 ? 1 : 0) : c.id, flip: c.side ? c.flip : c.volta && d > 0, side: c.side }; }), y = min(172, world.v.hor + CAM * 44 + 2);
+    light(s.z); if (Z.dark || Z.bg === 'city' || Z.bg === 'volcano') beams(y); things(list.filter(function (c) { return c.z > me.z - 1.2; })); player(160 + me.px, y, { road: 1, car: car, yaw: me.yaw, brake: me.brake, v: me.v, burn: me.burn, spin: me.spin, lat: me.lat, rough: abs(me.x) > s.half + .5 && !s.fork });
     parts.forEach(function (p) { if (p.r) { g.globalAlpha = p.t / 20; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (1.6 - p.t / 16), 0, 7); g.fill(); g.globalAlpha = 1; } else rect(p.x | 0, p.y | 0, 2, 2, p.c); });
     if (me.burn) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); for (var i = 0; i < 18; i++) { var a = i * 2.4 + clock * .37, r = 95 + (i * 53 + clock * 9) % 90; g.moveTo(160 + cos(a) * r * 1.5, 80 + sin(a) * r); g.lineTo(160 + cos(a) * (r + 26) * 1.5, 80 + sin(a) * (r + 26)); } g.stroke(); }
     weather(Z, me.v); hud();
@@ -294,7 +318,7 @@
   function view(out) {
     var i, k; clock3++;
     if (mode === 'title') {
-      demo = demo || track(0); var z = 40 + (clock3 * .62) % 1500; world.pan += demo.s[z / L | 0].k * 22; world(demo, z, sin(clock3 * .006) * 1.4, F0); things([]); var s = demo.s[z / L | 0]; player(160, world.v.hor + 90, { car: (clock3 / 600 | 0) % 3, yaw: s.k * 44, v: 37, lat: 0 });
+      demo = demo || track(0); var z = 40 + (clock3 * .62) % 1500; world.pan += demo.s[z / L | 0].k * 22; world(demo, z, sin(clock3 * .006) * 1.4, F0); light('coast'); things([]); var s = demo.s[z / L | 0]; player(160, world.v.hor + 90, { car: (clock3 / 600 | 0) % 3, yaw: s.k * 20, v: 37, lat: 0 });
       k = min(1, clock3 / 34); var y = k < 1 ? -90 + 104 * k * k : 14 - abs(sin(min(1, (clock3 - 34) / 26) * PI)) * (clock3 < 60 ? 14 : 0), a = ATLAS.s.logo; g.imageSmoothingEnabled = false; g.drawImage(IMG.sprites, a[0], a[1], a[2], a[3], R(160 - a[2] / 2), R(y), a[2], a[3]); if (clock3 > 60 && clock3 % 60 < 40) { rect(108, 112, 104, 14, 'rgba(12,16,26,.85)'); mid('PRESS START', 115, '#fff'); }
     } else if (mode === 'garage') {
       var l = g.createLinearGradient(0, 0, 0, H); l.addColorStop(0, '#121c2b'); l.addColorStop(.62, '#24374a'); l.addColorStop(.63, '#4a5a68'); l.addColorStop(1, '#27323d'); g.fillStyle = l; g.fillRect(0, 0, W, H); for (i = 0; i < 9; i++) rect(0, 14 + i * 11, W, 1, 'rgba(0,0,0,.28)'); for (i = 0; i < 7; i++) { rect(14 + i * 9, 44 - (i * 5 % 11), 7, 8 + i * 5 % 11, ['#d8432c', '#e0a81e', '#2f7fc9', '#2f9a62'][i % 4]); rect(246 + i * 9, 40 - (i * 7 % 9), 7, 12 + i * 7 % 9, ['#2f7fc9', '#c9d1d6', '#d8432c'][i % 3]); } rect(8, 52, 74, 3, '#8a5a34'); rect(240, 52, 74, 3, '#8a5a34');
@@ -336,6 +360,6 @@
     if (s % 8 === 0) api.beep(130, 42, .12, .1, 'sine'); if (s % 8 === 4) api.hiss(.09, .06, 5000); if (s % 2 === 0) api.hiss(.025, .018, 9000); if (!song[1]) return;
     if (s % 2 === 0) { var n = hz(song[1][b]); api.beep(n, n, .13, .055, 'sawtooth'); } var q = song[2][(s >> 1) % 8]; if (s % 2 === 0 && (s & 12) !== 12) { q = hz(song[1][b] + q + 36); api.beep(q, q, .1, .02, 'square'); }
   }
-  var wait = 0; ['bg', 'ground', 'road', 'sprites'].forEach(function (n) { var i = new Image(); wait++; i.onload = function () { IMG[n] = i; if (--wait) return; TEX = { g: {}, r: {} }; GRS.forEach(function (k, j) { TEX.g[k] = levels(IMG.ground, j, 512); }); RDS.forEach(function (k, j) { TEX.r[k] = levels(IMG.road, j, 256, 1); }); done(null); }; i.onerror = function () { done(1); }; i.src = api.art[n]; });
+  var wait = 0; ['bg', 'ground', 'road', 'sprites'].forEach(function (n) { var i = new Image(); wait++; i.onload = function () { IMG[n] = i; if (--wait) return; var bk = canvas(IMG.sprites.width, IMG.sprites.height), bq = bk.getContext('2d'); bq.drawImage(IMG.sprites, 0, 0); bq.globalCompositeOperation = 'source-in'; bq.fillStyle = '#080a16'; bq.fillRect(0, 0, bk.width, bk.height); IMG.black = bk; TEX = { g: {}, r: {} }; GRS.forEach(function (k, j) { TEX.g[k] = levels(IMG.ground, j, 512); }); RDS.forEach(function (k, j) { TEX.r[k] = levels(IMG.road, j, 256, 1); }); done(null); }; i.onerror = function () { done(1); }; i.src = api.art[n]; });
   return { w: W, h: H, view: view, tick: tick, press: press, live: function () { return mode === 'race'; }, reset: function () { api.engine(0); music('title'); }/*@@PRUEBA@@*/ };
 };
