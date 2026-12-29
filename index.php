@@ -173,10 +173,14 @@ $faces = [1 => 'javier-2.webp', 2 => 'javier-1.webp', 3 => 'javier-3.webp', 4 =>
 </div>
 </div>
 <div class="console-view">
-<div class="strip-screen" aria-hidden="true"><span data-topic><?= e($groups['']['name']) ?></span><span data-n><?= count($groups['']['posts']) ?></span></div>
+<div class="strip">
+<div class="strip-screen" role="status"><span data-topic><?= e($groups['']['name']) ?></span><span data-n><?= count($groups['']['posts']) ?></span></div>
+<button type="button" class="key" data-page="-1" aria-label="Previous notes" disabled><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button type="button" class="key" data-page="1" aria-label="Next notes"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
 <?php foreach ($groups as $slug => $g): ?>
 <div class="cards"<?= $slug === '' ? '' : ' hidden' ?> data-name="<?= e($g['name']) ?>" data-n="<?= count($g['posts']) ?>">
-<?php foreach (array_slice($g['posts'], 0, 3) as $po):
+<?php foreach (array_slice($g['posts'], 0, 24) as $po):   // las flechas recorren hasta 24 por tema; el resto está en «See all notes»
     $cv = (string) $po['cover_image'];
     $small = preg_replace('/\.webp$/', '-s.webp', $cv);     // versión de tarjeta de las ilustraciones de puntos
     if (strpos($cv, 'assets/blog/') === 0 && is_file(__DIR__ . '/' . $small)) $cv = $small; ?>

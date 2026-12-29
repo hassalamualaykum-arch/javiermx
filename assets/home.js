@@ -100,22 +100,49 @@
   if (con && window.gsap && window.Draggable) {
     var cap = con.querySelector('.fader-cap'), rail = con.querySelector('.fader'), names = [].slice.call(con.querySelectorAll('.stops a')),
         decks = [].slice.call(con.querySelectorAll('.cards')), topic = con.querySelector('[data-topic]'), amount = con.querySelector('[data-n]'),
-        at = 0, end = names.length - 1, change;
+        at = 0, end = names.length - 1, change, view = con.querySelector('.console-view'), PAGE = 3, from = 0,
+        arrows = [].slice.call(con.querySelectorAll('[data-page]')), phone = matchMedia('(max-width:760px)');
     var gapY = function () { return rail.clientHeight / (end + 1); };
+    /* Páginas de 3 notas. La última siempre va llena: con 4 notas se ven 1–3 y luego 2–4. En el celular se pasa de una en una. */
+    var notes = function () { return [].slice.call(decks[at].children); };
+    var label = function () {
+      var all = notes(), n = all.length, first = from, seen = phone.matches ? 1 : PAGE, top = Math.max(0, n - seen);
+      if (phone.matches) { var mid = decks[at].getBoundingClientRect(), x = mid.left + mid.width / 2, best = 1e9;
+        all.forEach(function (c, k) { var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); if (d < best) { best = d; first = k; } }); from = first; }
+      var span = first + 1 + (seen > 1 && n > 1 ? '\u2013' + Math.min(n, first + seen) : '') + '/' + decks[at].dataset.n;
+      amount.textContent = n > seen ? span : decks[at].dataset.n;
+      var held = document.activeElement;
+      arrows[0].disabled = first <= 0; arrows[1].disabled = first >= top;
+      if (held && held.disabled) { var other = arrows[held === arrows[0] ? 1 : 0]; if (arrows.indexOf(held) >= 0 && !other.disabled) other.focus(); }
+    };
+    var lay = function () { notes().forEach(function (c, k) { c.hidden = !phone.matches && (k < from || k >= from + PAGE); }); label(); };
+    var swap = function (fn) { view.classList.add('away'); clearTimeout(change); change = setTimeout(function () { fn(); void view.offsetWidth; view.classList.remove('away'); }, still ? 0 : 200); };
+    // La consola toma la altura de la nota más larga, para que no brinque al pasar de página
+    var fit = function () {
+      var d = decks[at]; decks.forEach(function (x) { x.style.minHeight = ''; });
+      if (!phone.matches) {
+        decks.forEach(function (x, k) { x.hidden = k !== 0; }); d = decks[0]; [].forEach.call(d.children, function (c) { c.hidden = false; });
+        d.style.alignItems = 'start'; var h = Math.max.apply(null, [].map.call(d.children, function (c) { return c.offsetHeight; })); d.style.alignItems = '';
+        decks.forEach(function (x, k) { x.style.minHeight = h + 'px'; x.hidden = k !== at; });
+      }
+      from = Math.min(from, Math.max(0, notes().length - PAGE)); lay();
+    };
+    decks.forEach(function (d) { d.classList.add('paged'); d.addEventListener('scroll', function () { if (phone.matches && d === decks[at]) label(); }, { passive: true }); });
+    arrows.forEach(function (b) { b.addEventListener('click', function () {
+      var way = +b.dataset.page, all = notes();
+      if (phone.matches) { var c = all[Math.max(0, Math.min(all.length - 1, from + way))], d = decks[at]; d.scrollTo({ left: c.offsetLeft - d.offsetLeft - (d.clientWidth - c.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); return; }
+      from = way > 0 ? Math.min(Math.max(0, all.length - PAGE), from + PAGE) : Math.max(0, (Math.ceil(from / PAGE) - 1) * PAGE); label(); swap(lay);
+    }); });
+    fit(); if (document.fonts) document.fonts.ready.then(fit);
     var slide = function (i, keep) {
       i = Math.max(0, Math.min(end, i));
       if (!keep) gsap.to(cap, { y: i * gapY(), duration: still ? 0 : .38, ease: 'power3.out', overwrite: true });
       if (i === at) return;
-      at = i;
+      at = i; from = 0;
       names.forEach(function (n, k) { n.classList.toggle('on', k === i); });
       cap.setAttribute('aria-valuenow', i + 1); cap.setAttribute('aria-valuetext', names[i].textContent);
-      topic.textContent = decks[i].dataset.name; amount.textContent = decks[i].dataset.n;
-      var view = con.querySelector('.console-view'); view.classList.add('away');
-      clearTimeout(change);
-      change = setTimeout(function () {
-        decks.forEach(function (d, k) { d.hidden = k !== i; });
-        void view.offsetWidth; view.classList.remove('away');
-      }, still ? 0 : 200);
+      topic.textContent = decks[i].dataset.name;
+      swap(function () { decks.forEach(function (d, k) { d.hidden = k !== i; }); decks[i].scrollLeft = 0; lay(); });
     };
     var drag = Draggable.create(cap, { type: 'y', bounds: { minY: 0, maxY: end * gapY() }, cursor: 'grab', activeCursor: 'grabbing',
       onDrag: function () { slide(Math.round(this.y / gapY()), true); }, onRelease: function () { slide(Math.round(this.y / gapY())); } })[0];
@@ -124,7 +151,7 @@
       if (to === undefined) return; ev.preventDefault(); slide(to);
     });
     names.forEach(function (n, k) { n.addEventListener('click', function (ev) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); slide(k); }); });
-    addEventListener('resize', function () { gsap.set(cap, { y: at * gapY() }); drag.applyBounds({ minY: 0, maxY: end * gapY() }); });
+    addEventListener('resize', function () { gsap.set(cap, { y: at * gapY() }); drag.applyBounds({ minY: 0, maxY: end * gapY() }); fit(); });
   }
 
   /* ── Lugares: cada cinta cambia la foto pegada, que toma foco sobre la anterior ── */
